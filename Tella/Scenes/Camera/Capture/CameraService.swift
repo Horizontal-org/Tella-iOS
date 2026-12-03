@@ -77,6 +77,7 @@ final class CameraService: ObservableObject, @unchecked Sendable {
                 } else {
                     self.updateCameraControls(resetZoom: false)
                 }
+                self.focusController.resetFocus(on: self.inputCamera)
                 self.updateFlashMode()
             }
         }
@@ -91,6 +92,7 @@ final class CameraService: ObservableObject, @unchecked Sendable {
     private let zoomController = CameraZoomController()
     private let photoCapture = CameraPhotoCapture()
     private let videoCapture = CameraVideoCapture()
+    private let focusController: CameraFocusController
     private var lockCancellable: AnyCancellable?
     
     // MARK: - Main queue state
@@ -118,6 +120,7 @@ final class CameraService: ObservableObject, @unchecked Sendable {
     // MARK: - Initialization
     
     init(lockPublisher: AnyPublisher<Bool, Never>) {
+        focusController = CameraFocusController(queue: sessionQueue)
         configureCaptureCallbacks()
         // Capture tasks retain the service after the camera view model is released.
         lockCancellable = lockPublisher
@@ -252,9 +255,11 @@ extension CameraService {
                 defer { continuation.resume() }
                 guard self.isSessionActive, self.sessionRecordingState == .idle else { return }
                 CameraFlashController.turnOffTorch(device: self.inputCamera)
+                self.focusController.resetFocus(on: self.inputCamera)
                 if CameraSessionConfigurator.toggleCamera(in: self.captureSession) {
                     self.photoCapture.applyResolution(device: self.inputCamera)
                     self.updateCameraControls()
+                    self.focusController.resetFocus(on: self.inputCamera)
                 }
                 self.updateFlashMode()
             }
@@ -266,6 +271,13 @@ extension CameraService {
         sessionQueue.async {
             self.requestedFlashMode = mode
             self.updateFlashMode()
+        }
+    }
+    
+    func focus(at point: CGPoint) {
+        sessionQueue.async {
+            guard let device = self.activeFocusDevice else { return }
+            self.focusController.focus(on: device, at: point)
         }
     }
     
@@ -375,6 +387,7 @@ private extension CameraService {
         }
         if !captureSession.isRunning {
             captureSession.startRunning()
+            focusController.resetFocus(on: inputCamera)
         }
         guard captureSession.isRunning else {
             restoreRecordingHaptics()
@@ -385,8 +398,13 @@ private extension CameraService {
     }
     
     func stopSession() {
+        // A late stop must not reset focus on a camera that a newer session has taken over.
+        let ownsCamera = captureSession.isRunning && !captureSession.isInterrupted
         if captureSession.isRunning {
             captureSession.stopRunning()
+        }
+        if ownsCamera {
+            focusController.resetFocus(on: inputCamera)
         }
         restoreRecordingHaptics()
     }
@@ -561,6 +579,10 @@ private extension CameraService {
     // MARK: - Capture callbacks
     
     func configureCaptureCallbacks() {
+        focusController.onSubjectAreaChange = { [weak self] device in
+            guard let self, self.activeFocusDevice === device else { return }
+            self.focusController.resetFocus(on: device)
+        }
         photoCapture.onPhotoCaptured = { [weak self] captureID, photo, error in
             guard let self else { return }
             self.sessionQueue.async {
@@ -624,6 +646,13 @@ private extension CameraService {
         DispatchQueue.main.async {
             self.isFlashAvailable = isFlashAvailable
         }
+    }
+    
+    // MARK: - Focus (session queue)
+    
+    var activeFocusDevice: AVCaptureDevice? {
+        guard isSessionActive, captureSession.isRunning, !captureSession.isInterrupted else { return nil }
+        return inputCamera
     }
     
     // MARK: - Zoom observation (session queue)

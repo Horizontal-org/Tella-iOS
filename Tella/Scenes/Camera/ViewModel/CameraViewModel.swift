@@ -210,6 +210,10 @@ class CameraViewModel: ObservableObject {
         }
     }
     
+    func focus(at point: CGPoint) {
+        service.focus(at: point)
+    }
+
     // MARK: - Zoom controls
     
     func startZoom() {

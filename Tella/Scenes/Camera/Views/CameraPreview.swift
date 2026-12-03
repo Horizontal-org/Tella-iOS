@@ -13,10 +13,9 @@ struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
     let gridIsOn: Bool
     var isFlipping: Bool = false
-    var onZoomBegan: (() -> Void)? = nil
+    var onTap: ((_ location: CGPoint, _ devicePoint: CGPoint?) -> Void)? = nil
     var onZoomChanged: ((CGFloat) -> Void)? = nil
     var onSwipe: ((CameraSwipeDirection) -> Void)? = nil
-    var onTap: (() -> Void)? = nil
     
     final class VideoPreviewView: UIView {
         
@@ -28,12 +27,11 @@ struct CameraPreview: UIViewRepresentable {
             layer as! AVCaptureVideoPreviewLayer
         }
         
-        let gridOverlay = CameraGridOverlayView()
+        var onTap: ((_ location: CGPoint, _ devicePoint: CGPoint?) -> Void)?
         
         var onZoomBegan: (() -> Void)?
         var onZoomChanged: ((CGFloat) -> Void)?
         var onSwipe: ((CameraSwipeDirection) -> Void)?
-        var onTap: (() -> Void)?
         
         private let pinchGesture = UIPinchGestureRecognizer()
         private let tapGesture = UITapGestureRecognizer()

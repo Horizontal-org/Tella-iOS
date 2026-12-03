@@ -6,6 +6,11 @@
 import SwiftUI
 
 struct CameraControlsView: View {
+    private struct FocusIndicator {
+        let id = UUID()
+        let location: CGPoint
+    }
+    
     // MARK: - Public properties
     @ObservedObject var viewModel: CameraViewModel
     
@@ -14,6 +19,7 @@ struct CameraControlsView: View {
     @StateObject private var orientationHelper = DeviceOrientationHelper()
     @State private var isZoomDialExpanded = false
     @State private var isPreviewZooming = false
+    @State private var focusIndicator: FocusIndicator?
     
     // MARK: - Body
     
@@ -82,16 +88,36 @@ struct CameraControlsView: View {
         }
         .onDisappear {
             isZoomDialExpanded = false
+            focusIndicator = nil
             orientationHelper.stopDeviceOrientationNotifier()
         }
         .onChange(of: showsBottomMenu) { isShowing in
             if isShowing { isZoomDialExpanded = false }
         }
         .onChange(of: viewModel.isFlippingCamera) { isFlipping in
-            if isFlipping { isZoomDialExpanded = false }
+            if isFlipping {
+                isZoomDialExpanded = false
+                focusIndicator = nil
+            }
+        }
+        .onChange(of: viewModel.isSwitchingMode) { isSwitching in
+            if isSwitching { focusIndicator = nil }
         }
         .onChange(of: previewAspectRatio) { _ in
             isZoomDialExpanded = false
+            focusIndicator = nil
+        }
+        .task(id: focusIndicator?.id) {
+            guard let id = focusIndicator?.id else { return }
+            do {
+                try await Task.sleep(nanoseconds: UInt64(CameraStyle.Animations.focusIndicator * Double(NSEC_PER_SEC)))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled, focusIndicator?.id == id else { return }
+            withAnimation(.easeOut(duration: CameraStyle.Animations.focus)) {
+                focusIndicator = nil
+            }
         }
     }
     
@@ -130,14 +156,29 @@ struct CameraControlsView: View {
         let visible = layout.previewFrame
         let source = viewModel.usesVideoPreset ? visible : layout.sourceFrame
         let scale = previewFillScale(source: source.size, visible: visible.size)
+        let focusTap: (CGPoint, CGPoint?) -> Void = { location, devicePoint in
+            // The source is centered and scaled inside the visible viewfinder.
+            let position = CGPoint(x: visible.width / 2 + (location.x - source.width / 2) * scale,
+                                   y: visible.height / 2 + (location.y - source.height / 2) * scale)
+            guard CGRect(origin: .zero, size: visible.size).contains(position) else { return }
+            // A tap that closes a menu should not also move the focus.
+            guard !showsBottomMenu else {
+                viewModel.hideMenu()
+                return
+            }
+            guard let devicePoint, !viewModel.isSwitchingMode else { return }
+            viewModel.focus(at: devicePoint)
+            withoutAnimation {
+                focusIndicator = FocusIndicator(location: position)
+            }
+        }
         
         return ZStack {
             CameraPreview(session: viewModel.session,
-                          gridIsOn: false,
-                          isFlipping: viewModel.isFlippingCamera)
+                          isFlipping: viewModel.isFlippingCamera,
+                          onTap: focusTap)
             .frame(width: max(source.width, 1), height: max(source.height, 1))
             .scaleEffect(scale)
-            .allowsHitTesting(false)
             
             if viewModel.gridIsOn {
                 CameraPreviewGrid()
@@ -145,9 +186,18 @@ struct CameraControlsView: View {
             }
         }
         .frame(width: max(visible.width, 1), height: max(visible.height, 1))
+        .overlay {
+            if let focusIndicator {
+                CameraFocusIndicatorView()
+                    .position(focusIndicator.location)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .id(focusIndicator.id)
+                    .transition(.opacity)
+            }
+        }
         .clipped()
         .contentShape(Rectangle())
-        .onTapGesture(perform: viewModel.hideMenu)
         .simultaneousGesture(previewSwipeGesture)
         .simultaneousGesture(previewZoomGesture)
         .cameraFlipBlur(viewModel.isFlippingCamera || viewModel.isSwitchingMode)
