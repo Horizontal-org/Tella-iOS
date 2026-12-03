@@ -69,19 +69,17 @@ struct TellaApp: App {
         // Cancel foreground uploads and mark background entry; must run even when waiting for background uploads.
         appViewState.homeViewModel.uploadService.cancelTasksIfNeeded()
         
-        if lockAppType == .enterInBackground {
-            appViewState.homeViewModel.shouldSaveCurrentData = true
-        }
-        
         let hasFileOnBackground = appViewState.homeViewModel.uploadService.hasFilesToUploadOnBackground
         guard !hasFileOnBackground else { return }
         
         guard UIApplication.shared.applicationState == .background else {
             return
         }
+        appViewState.homeViewModel.shouldSaveCurrentData = true
         appViewState.homeViewModel.vaultManager.clearTmpDirectory()
         dismissPresentedViewsBeforeLock()
         appViewState.lockAfterBackground()
+        appViewState.homeViewModel.shouldSaveCurrentData = false
     }
     
     func resetApp() {
@@ -92,10 +90,16 @@ struct TellaApp: App {
         let shouldResetApp = appViewState.homeViewModel.shouldResetApp()
         
         if shouldResetApp && appEnterInBackground && !hasFileOnBackground {
+            let model = appViewState.homeViewModel
+            // Cancel retained camera work before the lock's temporary-file cleanup.
+            model.shouldSaveCurrentData = true
             dismissPresentedViewsBeforeLock()
-            DispatchQueue.main.async { appViewState.resetApp() }
-            appViewState.homeViewModel.vaultManager.clearTmpDirectory()
-            appViewState.homeViewModel.uploadService.reset()
+            DispatchQueue.main.async {
+                appViewState.resetApp()
+                model.shouldSaveCurrentData = false
+            }
+            model.vaultManager.clearTmpDirectory()
+            model.uploadService.reset()
         }
         
         appViewState.homeViewModel.appEnterInBackground = false
