@@ -10,8 +10,6 @@ import CoreMotion
 import UIKit
 
 final class DeviceOrientationHelper: ObservableObject {
-    static let shared = DeviceOrientationHelper()
-    
     private let motionManager: CMMotionManager
     private var monitoringID: UUID?
     

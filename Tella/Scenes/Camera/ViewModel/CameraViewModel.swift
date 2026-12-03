@@ -18,7 +18,6 @@ class CameraViewModel: ObservableObject {
     // MARK: - Context and bindings
     
     var mainAppModel: MainAppModel
-    var rootFile: VaultFileDB?
     var sourceView: SourceView
     var resultFile: Binding<[VaultFileDB]?>?
     var showingCameraView: Binding<Bool>
@@ -99,7 +98,6 @@ class CameraViewModel: ObservableObject {
          showingCameraView: Binding<Bool> = .constant(false)) {
         
         self.mainAppModel = mainAppModel
-        self.rootFile = rootFile
         self.resultFile = resultFile
         self.sourceView = sourceView
         self.showingCameraView = showingCameraView

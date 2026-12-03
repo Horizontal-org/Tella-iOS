@@ -31,19 +31,6 @@ enum CameraAspectRatio: Hashable, CaseIterable {
         }
     }
     
-    var next: CameraAspectRatio {
-        switch self {
-        case .threeByFour:
-            return .nineBySixteen
-        case .nineBySixteen:
-            return .oneByOne
-        case .oneByOne:
-            return .full
-        case .full:
-            return .threeByFour
-        }
-    }
-    
     // MARK: - Framing
     
     /// Displayed width / height.
@@ -116,8 +103,6 @@ struct CameraViewfinderLayout {
     let previewFrame: CGRect
     let sourceFrame: CGRect
     let optionsFrame: CGRect
-    let overlaysHeader: Bool
-    let overlaysZoom: Bool
     let overlaysShutter: Bool
     let overlaysMode: Bool
     
@@ -179,8 +164,6 @@ struct CameraViewfinderLayout {
         : zoomFrame
         
         headerFrame = row(from: bounds.minY, to: headerBottom)
-        overlaysHeader = expanded
-        overlaysZoom = expanded || (aspectRatio == .threeByFour && photoWithZoom)
         overlaysShutter = expanded
         overlaysMode = aspectRatio == .full
         // Bottom menus replace the zoom controls and stay above the shutter.
