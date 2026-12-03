@@ -18,6 +18,10 @@ enum CameraPermissionOutcome {
 
 enum CameraPermissionHandler {
     
+    static var isCameraAuthorized: Bool {
+        AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+    }
+    
     static func check(for cameraType: CameraType, completion: @escaping (CameraPermissionOutcome) -> Void) {
         DispatchQueue.main.async {
             checkPermission(for: .video) { outcome in

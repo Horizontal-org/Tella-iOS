@@ -56,14 +56,25 @@ struct CameraView: View {
     }
     
     private func getSettingsAlertView() -> Alert {
-        Alert(title: Text(""),
-              message: Text(LocalizableCamera.deniedCameraPermissionExpl1.localized.addTwolines
-                            + LocalizableCamera.deniedCameraPermissionExpl2.localized.addline
-                            + LocalizableCamera.deniedCameraPermissionExpl3.localized.numbered(1).addline
-                            + LocalizableCamera.deniedCameraPermissionExpl4.localized.numbered(2).addline
-                            + LocalizableCamera.deniedCameraPermissionExpl5.localized.numbered(3)),
-              primaryButton: .default(Text(LocalizableCamera.deniedCameraPermissionActionCancel.localized), action: {
-            viewModel.dismissCamera()
+        // The alert follows a denial, so if the camera is allowed, only the microphone is missing.
+        let isOnlyMicrophoneMissing = CameraPermissionHandler.isCameraAuthorized
+        let deniedAccess = isOnlyMicrophoneMissing
+        ? LocalizableRecorder.deniedAudioPermissionExpl1.localized
+        : LocalizableCamera.deniedCameraPermissionExpl1.localized
+        let enableAccess = isOnlyMicrophoneMissing
+        ? LocalizableRecorder.deniedAudioPermissionExpl4.localized
+        : LocalizableCamera.deniedCameraPermissionExpl4.localized
+        
+        let message = deniedAccess.addTwolines
+        + LocalizableCamera.deniedCameraPermissionExpl2.localized.addline
+        + LocalizableCamera.deniedCameraPermissionExpl3.localized.numbered(1).addline
+        + enableAccess.numbered(2).addline
+        + LocalizableCamera.deniedCameraPermissionExpl5.localized.numbered(3)
+        
+        return Alert(title: Text(""),
+                     message: Text(message),
+                     primaryButton: .default(Text(LocalizableCamera.deniedCameraPermissionActionCancel.localized), action: {
+            viewModel.cancelPermissionRequest()
         }), secondaryButton: .default(Text(LocalizableCamera.deniedCameraPermissionActionSettings.localized), action: {
             UIApplication.shared.openSettings()
             viewModel.dismissCamera()

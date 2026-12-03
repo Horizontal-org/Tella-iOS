@@ -135,6 +135,12 @@ class CameraViewModel: ObservableObject {
         }
     }
     
+    /// Without the camera there is nothing to show, but photos still work without the microphone.
+    func cancelPermissionRequest() {
+        guard service.shouldShowPermission else { return }
+        dismissCamera()
+    }
+    
     private func handleForcedClose() {
         dismissCamera()
     }
@@ -193,6 +199,24 @@ class CameraViewModel: ObservableObject {
               cameraState.cameraType != cameraType else { return }
         
         hideMenu()
+        guard cameraType == .video else {
+            switchCameraType(to: cameraType)
+            return
+        }
+        // Video also needs the microphone; stay in photo mode until it is allowed.
+        CameraPermissionHandler.check(for: .video) { [weak self] outcome in
+            switch outcome {
+            case .authorized:
+                self?.switchCameraType(to: .video)
+            case .showSettings:
+                self?.shouldShowPermission = true
+            case .close:
+                break
+            }
+        }
+    }
+    
+    private func switchCameraType(to cameraType: CameraType) {
         cameraState = CameraState(cameraType: cameraType)
         service.cameraType = cameraType
     }
