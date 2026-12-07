@@ -467,7 +467,7 @@ private struct CameraStatusChip: View {
                    color: Styles.Colors.backgroundGrey1)
         .padding(.horizontal, .small)
         .padding(.vertical, .tiny)
-        .background(Capsule().fill(isOn ? Styles.Colors.yellowWhite : Color.white))
+        .background(RoundedRectangle(cornerRadius: 4).fill(isOn ? Styles.Colors.yellowWhite : Color.white))
         .rotate(rotation)
     }
 }
