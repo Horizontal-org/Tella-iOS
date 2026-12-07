@@ -52,7 +52,7 @@ struct CameraControlsView: View {
                                    visiblePreviewTop: max(layout.headerFrame.maxY,
                                                           layout.previewFrame.minY))
                 
-                viewfinderOverlays
+                viewfinderOverlays(in: layout.optionsFrame.size)
                     .cameraFrame(layout.optionsFrame)
                 
                 if showsZoomDialBackground {
@@ -131,7 +131,7 @@ struct CameraControlsView: View {
     private var previewAspectRatio: CameraAspectRatio {
         viewModel.cameraState.cameraType == .image
         ? viewModel.photoAspectRatio
-        : .nineBySixteen
+        : viewModel.videoResolution.aspectRatio
     }
     
     private var showsAspectOptions: Bool {
@@ -140,6 +140,7 @@ struct CameraControlsView: View {
     
     private var showsBottomMenu: Bool {
         viewModel.showingMoreActions || viewModel.showingFlashOptions || showsAspectOptions
+        || viewModel.showingResolutionOptions
     }
     
     private var showsZoomDialBackground: Bool {
@@ -240,8 +241,10 @@ struct CameraControlsView: View {
                                  flashMode: viewModel.flashMode,
                                  isFlashAvailable: viewModel.isFlashAvailable,
                                  gridIsOn: viewModel.gridIsOn,
+                                 showsResolution: viewModel.cameraState == .readyRecordingVideo,
                                  rotation: rotation,
                                  onClose: viewModel.dismissCamera,
+                                 onResolutionOptions: viewModel.showResolutionOptions,
                                  onFlashOptions: viewModel.showFlashOptions,
                                  onToggleGrid: viewModel.toggleGrid)
     }
@@ -274,11 +277,12 @@ struct CameraControlsView: View {
         }
     }
     
-    private var viewfinderOverlays: some View {
+    private func viewfinderOverlays(in size: CGSize) -> some View {
         ZStack {
             CameraMoreActionsView(viewModel: viewModel, rotation: rotation)
             flashOptions
             aspectOptions
+            resolutionOptions(in: size)
             idleStatusIndicator
         }
     }
@@ -301,6 +305,21 @@ struct CameraControlsView: View {
                 .padding(.horizontal, .normal)
                 .padding(.bottom, .normal)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .transition(.opacity)
+        }
+    }
+    
+    @ViewBuilder
+    private func resolutionOptions(in size: CGSize) -> some View {
+        if viewModel.showingResolutionOptions {
+            let isLandscape = rotation.deviceOrientation.isLandscape
+            let cardWidth = max(0, min(size.width, size.height) - 2 * .normal)
+            CameraResolutionOptionsView(viewModel: viewModel, rotation: rotation)
+                .frame(width: cardWidth)
+                .frame(maxWidth: .infinity, maxHeight: .infinity,
+                       alignment: isLandscape ? .center : .bottom)
+                .offset(y: isLandscape ? (size.height - cardWidth) / 2 - .normal : -.normal)
+                .animation(rotation.shouldAnimate ? .easeInOut(duration: 0.3) : nil, value: isLandscape)
                 .transition(.opacity)
         }
     }
