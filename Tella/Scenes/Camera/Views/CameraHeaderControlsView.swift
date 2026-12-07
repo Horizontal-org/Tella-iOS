@@ -16,6 +16,7 @@ struct CameraHeaderControlsView: View {
     let isFlashAvailable: Bool
     let gridIsOn: Bool
     let showsResolution: Bool
+    let resolutionTitle: String
     var rotation = CameraControlRotation()
     let onClose: () -> Void
     let onResolutionOptions: () -> Void
@@ -52,6 +53,7 @@ struct CameraHeaderControlsView: View {
             }
             .rotate(rotation)
             .accessibilityLabel(LocalizableCommon.commonResolution.localized)
+            .accessibilityValue(resolutionTitle)
         }
     }
     
@@ -96,6 +98,7 @@ struct CameraHeaderControlsView_Previews: PreviewProvider {
                                  isFlashAvailable: true,
                                  gridIsOn: false,
                                  showsResolution: !isRecording,
+                                 resolutionTitle: CameraVideoResolution.high.title,
                                  onClose: {},
                                  onResolutionOptions: {},
                                  onFlashOptions: {},

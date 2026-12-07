@@ -508,6 +508,11 @@ private extension CameraService {
                                                   to: captureSession)
             configuredVideoResolution = requestedVideoResolution
             videoCapture.attach(to: captureSession)
+
+            if videoCapture.videoOutput == nil, captureSession.canSetSessionPreset(.high) {
+                captureSession.sessionPreset = .high
+                videoCapture.attach(to: captureSession)
+            }
             CameraSessionConfigurator.addAudioInput(to: captureSession)
         } else {
             videoCapture.detach(from: captureSession)

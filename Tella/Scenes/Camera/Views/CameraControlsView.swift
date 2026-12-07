@@ -242,6 +242,7 @@ struct CameraControlsView: View {
                                  isFlashAvailable: viewModel.isFlashAvailable,
                                  gridIsOn: viewModel.gridIsOn,
                                  showsResolution: viewModel.canShowResolutionOptions,
+                                 resolutionTitle: viewModel.videoResolutionTitle,
                                  rotation: rotation,
                                  onClose: viewModel.dismissCamera,
                                  onResolutionOptions: viewModel.showResolutionOptions,

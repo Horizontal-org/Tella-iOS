@@ -58,9 +58,13 @@ enum CameraSessionConfigurator {
     static func applyPreset(for type: CameraType,
                             resolution: CameraVideoResolution,
                             to session: AVCaptureSession) {
-        let supported = supportedVideoResolutions(in: session)
-        let videoPreset = resolution.recorded(supported: supported)?.preset ?? .high
-        let preset = type == .video ? videoPreset : .photo
+        let preset: AVCaptureSession.Preset
+        if type == .video {
+            let supported = supportedVideoResolutions(in: session)
+            preset = resolution.recorded(supported: supported)?.preset ?? .high
+        } else {
+            preset = .photo
+        }
         guard session.canSetSessionPreset(preset) else { return }
         session.sessionPreset = preset
     }
