@@ -55,23 +55,40 @@ enum CameraSessionConfigurator {
             .contains { $0.device.hasMediaType(.audio) }
     }
     
-    static func applyPreset(for type: CameraType, to session: AVCaptureSession) {
-        let preset: AVCaptureSession.Preset = type == .video ? .high : .photo
+    static func applyPreset(for type: CameraType,
+                            resolution: CameraVideoResolution,
+                            to session: AVCaptureSession) {
+        let supported = supportedVideoResolutions(for: videoDevice(in: session))
+        let videoPreset = resolution.recorded(supported: supported)?.preset ?? .high
+        let preset = type == .video ? videoPreset : .photo
         guard session.canSetSessionPreset(preset) else { return }
         session.sessionPreset = preset
+    }
+    
+    static func supportedVideoResolutions(for device: AVCaptureDevice?) -> [CameraVideoResolution] {
+        guard let device else { return [] }
+        return CameraVideoResolution.allCases.filter { device.supportsSessionPreset($0.preset) }
     }
     
     /// Prepares the other camera before locking the session, then swaps the input in one
     /// configuration commit so the preview is not held frozen while the device is looked up.
     @discardableResult
-    static func toggleCamera(in session: AVCaptureSession) -> Bool {
+    static func toggleCamera(in session: AVCaptureSession,
+                             type: CameraType,
+                             resolution: CameraVideoResolution) -> Bool {
         guard let currentInput = videoInput(in: session) else { return false }
         let newPosition: AVCaptureDevice.Position = currentInput.device.position == .back ? .front : .back
         guard let newInput = makeCameraInput(position: newPosition) else { return false }
         
         session.beginConfiguration()
-        defer { session.commitConfiguration() }
+        defer {
+            applyPreset(for: type, resolution: resolution, to: session)
+            session.commitConfiguration()
+        }
         session.removeInput(currentInput)
+        // Without a camera this falls back to a preset that every camera supports. Otherwise
+        // a camera that cannot record at the current resolution would be rejected.
+        applyPreset(for: type, resolution: resolution, to: session)
         
         if session.canAddInput(newInput) {
             session.addInput(newInput)
@@ -112,5 +129,21 @@ enum CameraSessionConfigurator {
             }
         }
         return nil
+    }
+}
+
+private extension CameraVideoResolution {
+    
+    var preset: AVCaptureSession.Preset {
+        switch self {
+        case .highest:
+            return .hd4K3840x2160
+        case .high:
+            return .hd1920x1080
+        case .medium:
+            return .hd1280x720
+        case .low:
+            return .vga640x480
+        }
     }
 }
