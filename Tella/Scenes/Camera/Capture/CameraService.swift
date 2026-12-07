@@ -671,7 +671,7 @@ private extension CameraService {
         let isFlashAvailable = requestedCameraType == .video
         ? device?.hasTorch ?? false
         : device?.hasFlash ?? false
-        let videoResolutions = CameraSessionConfigurator.supportedVideoResolutions(for: device)
+        let videoResolutions = CameraSessionConfigurator.supportedVideoResolutions(in: captureSession)
         if resetZoom, let device {
             zoomController.applyDefaultZoom(device: device)
         }

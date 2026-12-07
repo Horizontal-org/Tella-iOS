@@ -85,6 +85,10 @@ class CameraViewModel: ObservableObject {
         recordedVideoResolution.title
     }
     
+    var canShowResolutionOptions: Bool {
+        cameraState == .readyRecordingVideo && !supportedVideoResolutions.isEmpty
+    }
+    
     // MARK: - Dependencies
     
     private let service: CameraService
@@ -370,7 +374,7 @@ class CameraViewModel: ObservableObject {
     // MARK: - Video resolution options
     
     func selectVideoResolution(_ resolution: CameraVideoResolution) {
-        guard videoResolution != resolution else { return }
+        guard recordedVideoResolution != resolution else { return }
         videoResolution = resolution
         service.videoResolution = resolution
         presentStatusChip(title: String(format: LocalizableCamera.resolutionStatus.localized,
@@ -379,7 +383,7 @@ class CameraViewModel: ObservableObject {
     }
     
     func showResolutionOptions() {
-        guard cameraState == .readyRecordingVideo else { return }
+        guard canShowResolutionOptions else { return }
         withAnimation(.easeInOut(duration: CameraStyle.Animations.moreActions)) {
             showingMoreActions = false
             showingFlashOptions = false

@@ -55,6 +55,8 @@ struct CameraResolutionOptionsView: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

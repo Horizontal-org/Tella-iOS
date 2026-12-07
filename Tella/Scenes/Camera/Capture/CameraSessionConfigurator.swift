@@ -58,16 +58,18 @@ enum CameraSessionConfigurator {
     static func applyPreset(for type: CameraType,
                             resolution: CameraVideoResolution,
                             to session: AVCaptureSession) {
-        let supported = supportedVideoResolutions(for: videoDevice(in: session))
+        let supported = supportedVideoResolutions(in: session)
         let videoPreset = resolution.recorded(supported: supported)?.preset ?? .high
         let preset = type == .video ? videoPreset : .photo
         guard session.canSetSessionPreset(preset) else { return }
         session.sessionPreset = preset
     }
-    
-    static func supportedVideoResolutions(for device: AVCaptureDevice?) -> [CameraVideoResolution] {
-        guard let device else { return [] }
-        return CameraVideoResolution.allCases.filter { device.supportsSessionPreset($0.preset) }
+
+    static func supportedVideoResolutions(in session: AVCaptureSession) -> [CameraVideoResolution] {
+        guard let device = videoDevice(in: session) else { return [] }
+        return CameraVideoResolution.allCases.filter {
+            device.supportsSessionPreset($0.preset) && session.canSetSessionPreset($0.preset)
+        }
     }
     
     /// Prepares the other camera before locking the session, then swaps the input in one

@@ -131,7 +131,7 @@ struct CameraControlsView: View {
     private var previewAspectRatio: CameraAspectRatio {
         viewModel.cameraState.cameraType == .image
         ? viewModel.photoAspectRatio
-        : viewModel.videoResolution.aspectRatio
+        : viewModel.recordedVideoResolution.aspectRatio
     }
     
     private var showsAspectOptions: Bool {
@@ -241,7 +241,7 @@ struct CameraControlsView: View {
                                  flashMode: viewModel.flashMode,
                                  isFlashAvailable: viewModel.isFlashAvailable,
                                  gridIsOn: viewModel.gridIsOn,
-                                 showsResolution: viewModel.cameraState == .readyRecordingVideo,
+                                 showsResolution: viewModel.canShowResolutionOptions,
                                  rotation: rotation,
                                  onClose: viewModel.dismissCamera,
                                  onResolutionOptions: viewModel.showResolutionOptions,

@@ -61,6 +61,8 @@ struct CameraMoreActionsView: View {
     private var captureFormatButton: some View {
         actionButton(title: captureFormatTitle,
                      value: captureFormatValue,
+                     isEnabled: viewModel.cameraState.cameraType == .image
+                     || viewModel.canShowResolutionOptions,
                      action: captureFormatAction) {
             if viewModel.cameraState.cameraType == .image {
                 CustomText(captureFormatValue,
