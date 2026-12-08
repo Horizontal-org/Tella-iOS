@@ -12,6 +12,9 @@ import SwiftUI
 
 struct NavigationHeaderView: View {
     
+    /// The height of the bar, without the large title under it.
+    static let height: CGFloat = 57
+    
     @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
     
     var title: String = ""
@@ -33,6 +36,9 @@ struct NavigationHeaderView: View {
     
     var isRightButtonEnabled: Bool = true
     
+    /// Fades the old title out and the new one in when the title changes.
+    var animatesTitleChange: Bool = false
+    
     var body: some View {
         VStack(alignment: .leading) {
             HStack(spacing: 0) {
@@ -46,7 +52,7 @@ struct NavigationHeaderView: View {
                 }
                 rightView
                 
-            }.frame(height: 57)
+            }.frame(height: Self.height)
                 .padding(.horizontal, 16)
             
             if navigationBarType == .large {
@@ -72,7 +78,21 @@ struct NavigationHeaderView: View {
         }
     }
     
+    @ViewBuilder
     private var inlineTitleView: some View {
+        if animatesTitleChange {
+            ZStack(alignment: .leading) {
+                inlineTitleText
+                    .id(title)
+                    .transition(.opacity)
+            }
+            .animation(.easeInOut(duration: 0.2), value: title)
+        } else {
+            inlineTitleText
+        }
+    }
+    
+    private var inlineTitleText: some View {
         Text(title)
             .font(.custom(Styles.Fonts.semiBoldFontName, size: 18))
             .foregroundColor(Color.white)
@@ -133,4 +153,5 @@ struct NavigationHeaderView: View {
                           backButtonType: .back,
                           middleButtonType: .editFile,
                           rightButtonType: .editFile)
+    .background(Styles.Colors.backgroundMain)
 }
