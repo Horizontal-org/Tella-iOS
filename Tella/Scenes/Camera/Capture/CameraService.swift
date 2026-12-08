@@ -52,6 +52,7 @@ final class CameraService: ObservableObject, @unchecked Sendable {
     @Published private(set) var availableZoomLenses: [CameraZoomLens] = []
     @Published private(set) var flashMode: CameraFlashMode = .off
     @Published private(set) var isFlashAvailable = false
+    @Published private(set) var supportedVideoResolutions: [CameraVideoResolution] = []
     @Published private(set) var usesVideoPreset = false
     @Published private(set) var isSwitchingMode = false
     
@@ -77,7 +78,25 @@ final class CameraService: ObservableObject, @unchecked Sendable {
                 } else {
                     self.updateCameraControls(resetZoom: false)
                 }
+                self.focusController.resetFocus(on: self.inputCamera)
                 self.updateFlashMode()
+            }
+        }
+    }
+    
+    var videoResolution: CameraVideoResolution = .high {
+        didSet {
+            guard videoResolution != oldValue, isCameraActive else { return }
+            let resolution = videoResolution
+            let type = cameraType
+            isSwitchingMode = true
+            sessionQueue.async {
+                defer { self.finishModeSwitch(for: type) }
+                self.requestedVideoResolution = resolution
+                guard self.isSessionActive, self.sessionRecordingState == .idle,
+                      self.requestedCameraType == .video, !self.isVideoConfigured else { return }
+                self.switchCaptureMode(to: .video)
+                self.focusController.resetFocus(on: self.inputCamera)
             }
         }
     }
@@ -91,6 +110,7 @@ final class CameraService: ObservableObject, @unchecked Sendable {
     private let zoomController = CameraZoomController()
     private let photoCapture = CameraPhotoCapture()
     private let videoCapture = CameraVideoCapture()
+    private let focusController: CameraFocusController
     private var lockCancellable: AnyCancellable?
     
     // MARK: - Main queue state
@@ -108,7 +128,9 @@ final class CameraService: ObservableObject, @unchecked Sendable {
     private var sessionRecordingState: RecordingState = .idle
     private var requestedCameraType: CameraType = .image
     private var requestedFlashMode: CameraFlashMode = .off
+    private var requestedVideoResolution: CameraVideoResolution = .high
     private var configuredCameraType: CameraType?
+    private var configuredVideoResolution: CameraVideoResolution?
     private var pendingPhotos: [Int64: PendingPhoto] = [:]
     private var recordingContinuation: CheckedContinuation<CameraVideoCapture.Recording, Error>?
     private weak var observedZoomDevice: AVCaptureDevice?
@@ -118,6 +140,7 @@ final class CameraService: ObservableObject, @unchecked Sendable {
     // MARK: - Initialization
     
     init(lockPublisher: AnyPublisher<Bool, Never>) {
+        focusController = CameraFocusController(queue: sessionQueue)
         configureCaptureCallbacks()
         // Capture tasks retain the service after the camera view model is released.
         lockCancellable = lockPublisher
@@ -250,11 +273,16 @@ extension CameraService {
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             sessionQueue.async {
                 defer { continuation.resume() }
-                guard self.isSessionActive, self.sessionRecordingState == .idle else { return }
+                guard self.isSessionActive, self.sessionRecordingState == .idle,
+                      let type = self.configuredCameraType else { return }
                 CameraFlashController.turnOffTorch(device: self.inputCamera)
-                if CameraSessionConfigurator.toggleCamera(in: self.captureSession) {
+                self.focusController.resetFocus(on: self.inputCamera)
+                if CameraSessionConfigurator.toggleCamera(in: self.captureSession,
+                                                          type: type,
+                                                          resolution: self.requestedVideoResolution) {
                     self.photoCapture.applyResolution(device: self.inputCamera)
                     self.updateCameraControls()
+                    self.focusController.resetFocus(on: self.inputCamera)
                 }
                 self.updateFlashMode()
             }
@@ -266,6 +294,13 @@ extension CameraService {
         sessionQueue.async {
             self.requestedFlashMode = mode
             self.updateFlashMode()
+        }
+    }
+    
+    func focus(at point: CGPoint) {
+        sessionQueue.async {
+            guard let device = self.activeFocusDevice else { return }
+            self.focusController.focus(on: device, at: point)
         }
     }
     
@@ -323,10 +358,12 @@ private extension CameraService {
                     self.locationManager.stopUpdatingLocation()
                 }
                 let mode = self.flashMode
+                let resolution = self.videoResolution
                 self.sessionQueue.async {
                     self.isSessionActive = true
                     self.requestedCameraType = type
                     self.requestedFlashMode = mode
+                    self.requestedVideoResolution = resolution
                     self.activateSession()
                 }
             case .showSettings:
@@ -350,6 +387,7 @@ private extension CameraService {
     
     var isVideoConfigured: Bool {
         configuredCameraType == .video && hasVideoConfiguration
+        && configuredVideoResolution == requestedVideoResolution
     }
     
     func activateSession() {
@@ -375,6 +413,7 @@ private extension CameraService {
         }
         if !captureSession.isRunning {
             captureSession.startRunning()
+            focusController.resetFocus(on: inputCamera)
         }
         guard captureSession.isRunning else {
             restoreRecordingHaptics()
@@ -385,8 +424,13 @@ private extension CameraService {
     }
     
     func stopSession() {
+        // A late stop must not reset focus on a camera that a newer session has taken over.
+        let ownsCamera = captureSession.isRunning && !captureSession.isInterrupted
         if captureSession.isRunning {
             captureSession.stopRunning()
+        }
+        if ownsCamera {
+            focusController.resetFocus(on: inputCamera)
         }
         restoreRecordingHaptics()
     }
@@ -438,7 +482,9 @@ private extension CameraService {
         CameraSessionConfigurator.removeAllInputsAndOutputs(from: captureSession)
         photoCapture.reset()
         videoCapture.reset()
-        CameraSessionConfigurator.applyPreset(for: type, to: captureSession)
+        CameraSessionConfigurator.applyPreset(for: type,
+                                              resolution: requestedVideoResolution,
+                                              to: captureSession)
         
         if CameraSessionConfigurator.addCameraInput(position: position, to: captureSession) {
             photoCapture.attach(to: captureSession)
@@ -457,13 +503,23 @@ private extension CameraService {
         let preservedZoom = inputCamera.map { zoomController.displayedZoomFactor(for: $0) }
         captureSession.beginConfiguration()
         if type == .video {
-            CameraSessionConfigurator.applyPreset(for: type, to: captureSession)
+            CameraSessionConfigurator.applyPreset(for: type,
+                                                  resolution: requestedVideoResolution,
+                                                  to: captureSession)
+            configuredVideoResolution = requestedVideoResolution
             videoCapture.attach(to: captureSession)
+
+            if videoCapture.videoOutput == nil, captureSession.canSetSessionPreset(.high) {
+                captureSession.sessionPreset = .high
+                videoCapture.attach(to: captureSession)
+            }
             CameraSessionConfigurator.addAudioInput(to: captureSession)
         } else {
             videoCapture.detach(from: captureSession)
             CameraSessionConfigurator.removeAudioInput(from: captureSession)
-            CameraSessionConfigurator.applyPreset(for: type, to: captureSession)
+            CameraSessionConfigurator.applyPreset(for: type,
+                                                  resolution: requestedVideoResolution,
+                                                  to: captureSession)
         }
         captureSession.commitConfiguration()
         photoCapture.applyResolution(device: inputCamera)
@@ -561,6 +617,10 @@ private extension CameraService {
     // MARK: - Capture callbacks
     
     func configureCaptureCallbacks() {
+        focusController.onSubjectAreaChange = { [weak self] device in
+            guard let self, self.activeFocusDevice === device else { return }
+            self.focusController.resetFocus(on: device)
+        }
         photoCapture.onPhotoCaptured = { [weak self] captureID, photo, error in
             guard let self else { return }
             self.sessionQueue.async {
@@ -616,6 +676,7 @@ private extension CameraService {
         let isFlashAvailable = requestedCameraType == .video
         ? device?.hasTorch ?? false
         : device?.hasFlash ?? false
+        let videoResolutions = CameraSessionConfigurator.supportedVideoResolutions(in: captureSession)
         if resetZoom, let device {
             zoomController.applyDefaultZoom(device: device)
         }
@@ -623,7 +684,15 @@ private extension CameraService {
         publishZoomState(device: device)
         DispatchQueue.main.async {
             self.isFlashAvailable = isFlashAvailable
+            self.supportedVideoResolutions = videoResolutions
         }
+    }
+    
+    // MARK: - Focus (session queue)
+    
+    var activeFocusDevice: AVCaptureDevice? {
+        guard isSessionActive, captureSession.isRunning, !captureSession.isInterrupted else { return nil }
+        return inputCamera
     }
     
     // MARK: - Zoom observation (session queue)

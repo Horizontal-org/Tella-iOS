@@ -15,8 +15,11 @@ struct CameraHeaderControlsView: View {
     let flashMode: CameraFlashMode
     let isFlashAvailable: Bool
     let gridIsOn: Bool
+    let showsResolution: Bool
+    let resolutionTitle: String
     var rotation = CameraControlRotation()
     let onClose: () -> Void
+    let onResolutionOptions: () -> Void
     let onFlashOptions: () -> Void
     let onToggleGrid: () -> Void
     
@@ -24,6 +27,7 @@ struct CameraHeaderControlsView: View {
         HStack(spacing: 0) {
             closeButton
             Spacer(minLength: 0)
+            resolutionButton
             flashButton
             gridButton
         }
@@ -37,6 +41,19 @@ struct CameraHeaderControlsView: View {
                     .padding(.normal)
             }
             .rotate(rotation)
+        }
+    }
+    
+    @ViewBuilder
+    private var resolutionButton: some View {
+        if showsResolution {
+            Button(action: onResolutionOptions) {
+                Image(.cameraResolutionNavbar)
+                    .padding(.normal)
+            }
+            .rotate(rotation)
+            .accessibilityLabel(LocalizableCommon.commonResolution.localized)
+            .accessibilityValue(resolutionTitle)
         }
     }
     
@@ -80,7 +97,10 @@ struct CameraHeaderControlsView_Previews: PreviewProvider {
                                  flashMode: .off,
                                  isFlashAvailable: true,
                                  gridIsOn: false,
+                                 showsResolution: !isRecording,
+                                 resolutionTitle: CameraVideoResolution.high.title,
                                  onClose: {},
+                                 onResolutionOptions: {},
                                  onFlashOptions: {},
                                  onToggleGrid: {})
     }

@@ -33,9 +33,7 @@ struct CameraMoreActionsView: View {
             HStack(spacing: 0) {
                 flashButton
                 gridButton
-                if viewModel.cameraState.cameraType == .image {
-                    captureFormatButton
-                }
+                captureFormatButton
             }
         }
         .padding(.horizontal, .extraSmall)
@@ -63,11 +61,16 @@ struct CameraMoreActionsView: View {
     private var captureFormatButton: some View {
         actionButton(title: captureFormatTitle,
                      value: captureFormatValue,
-                     isEnabled: viewModel.cameraState.cameraType == .image,
+                     isEnabled: viewModel.cameraState.cameraType == .image
+                     || viewModel.canShowResolutionOptions,
                      action: captureFormatAction) {
-            CustomText(captureFormatValue,
-                       style: .heading2Style,
-                       alignment: .center)
+            if viewModel.cameraState.cameraType == .image {
+                CustomText(captureFormatValue,
+                           style: .heading2Style,
+                           alignment: .center)
+            } else {
+                Image(.cameraResolution)
+            }
         }
     }
     
