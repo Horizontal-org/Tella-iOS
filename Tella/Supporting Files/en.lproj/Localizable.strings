@@ -85,6 +85,12 @@
 "Vault_SaveToDevice_SheetExpl" = "This will make your files accessible from outside Tella, in your device’s gallery and by other apps.";
 "Vault_SaveToDevice_Save_SheetAction" = "Save to device";
 "Vault_SaveToDevice_Cancel_SheetAction" = "Cancel";
+"Vault_SaveToDevice_FileSaved_Toast" = "1 file was saved to your device.";
+"Vault_UnsupportedFile_Expl" = "This file format cannot be opened in Tella";
+"Vault_SaveUnsupportedFile_SheetTitle" = "Save “%@” to device?";
+"Vault_SaveUnsupportedFile_SheetExpl1" = "This file format cannot be opened in Tella.";
+"Vault_SaveUnsupportedFile_SheetExpl2" = "Would you like to save the file to your device to open it through a different app?";
+"Vault_SaveUnsupportedFile_SheetExpl3" = "This may expose the content of the file.";
 "Vault_MoveFile_AppBar" = "Move %@";
 "Vault_MoveFile_Action_Cancel" = "CANCEL";
 "Vault_MoveFile_Action_Move" = "MOVE HERE";
