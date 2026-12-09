@@ -766,3 +766,9 @@
 "Common_Action_Cancel" = "Отмена";
 "Common_Action_Remove" = "Удалить";
 "Camera_Flash_Auto" = "Auto";
+"Camera_Resolution_Highest" = "Highest possible";
+"Camera_Resolution_Status" = "%@ resolution";
+"Camera_Resolution_Medium" = "Medium";
+"Camera_Resolution_High" = "High";
+"Camera_Resolution_Expl" = "A higher resolution means that the video will be of higher quality, but the file size will also be larger.";
+"Camera_Resolution_Low" = "Low";
