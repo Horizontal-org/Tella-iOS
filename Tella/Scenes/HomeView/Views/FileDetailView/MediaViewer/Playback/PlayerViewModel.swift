@@ -16,25 +16,19 @@ final class PlayerViewModel: ObservableObject {
     @Published var shouldSeekVideo = false
     @Published var currentPosition: Double = .zero
     @Published var videoDuration: Double?
-    @Published var shouldDisableRewind = false
-    @Published var shouldDisableFastForward = false
-    @Published var videoSize: CGSize?
     @Published var currentFile: VaultFileDB?
     @Published var videoIsReady = false
+
+    /// Sends a video that can't be played (damaged or unsupported). The video stops.
+    let videoCannotPlay = PassthroughSubject<String, Never>()
     
     private var cancellable: Set<AnyCancellable> = []
     private var timeObserver: Any?
+    private var itemStatusCancellable: AnyCancellable?
+    /// Changes with each `setCurrentItem(_:)` call, so a late decryption doesn't play.
+    private var itemLoadID = UUID()
     
     var mainAppModel: MainAppModel
-    var rootFile: VaultFileDB?
-    var playList : [VaultFileDB?] = [] {
-        didSet {
-            guard let item = playList[currentItemIndex]  else {return}
-            self.setCurrentItem(item)
-        }
-    }
-    
-    var currentItemIndex : Int = 0
     
     var isSeekInProgress = false {
         didSet {
@@ -49,6 +43,16 @@ final class PlayerViewModel: ObservableObject {
     var formattedVideoDuration : String {
         return self.videoDuration?.timeString() ?? ""
     }
+    
+    var isAtStart: Bool {
+        currentPosition <= 0
+    }
+    
+    /// The last position can fall just short of the duration.
+    var isAtEnd: Bool {
+        videoDuration.map { currentPosition >= $0 - 0.1 } ?? false
+    }
+    
     var currentVideoURL : URL?
     
     
@@ -57,22 +61,14 @@ final class PlayerViewModel: ObservableObject {
             player.removeTimeObserver(timeObserver)
         }
     }
-    init(mainAppModel: MainAppModel, currentFile: VaultFileDB?, playList: [VaultFileDB?], rootFile: VaultFileDB?) {
         
+    /// Starts with no video; `play(_:)` loads one.
+    init(mainAppModel: MainAppModel) {
         self.mainAppModel = mainAppModel
-        self.currentFile = currentFile
-        self.playList = playList
-        self.rootFile = rootFile
+        observePlayer()
+    }
         
-        if let index = playList.firstIndex(of: currentFile) {
-            currentItemIndex = index
-        }
-        
-        if playList.count >= currentItemIndex + 1, let item = playList[currentItemIndex]   {
-            self.setCurrentItem(item)
-        }
-        
-        
+    private func observePlayer() {
         $shouldSeekVideo
             .receive(on: DispatchQueue.main)
             .dropFirst()
@@ -109,21 +105,17 @@ final class PlayerViewModel: ObservableObject {
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: nil) { [weak self] time in
             guard let self = self else { return }
             if self.isSeekInProgress == false {
-                
                 self.currentPosition = time.seconds
-                
-                guard let duration = self.videoDuration else {
-                    return
-                }
-                
-                self.shouldDisableRewind = self.currentPosition == 0 ? true : false
-                self.shouldDisableFastForward = self.currentPosition == duration ? true : false
             }
         }
     }
     
     func setCurrentItem(_ file: VaultFileDB?) {
         
+        let loadID = UUID()
+        itemLoadID = loadID
+        itemStatusCancellable = nil
+
         videoIsReady = false
         self.currentPosition = .zero
         self.videoDuration = nil
@@ -133,48 +125,78 @@ final class PlayerViewModel: ObservableObject {
         guard let file = file else { return }
         
         Task {
-            guard let videoURL = await self.mainAppModel.vaultManager.loadVaultFileToURLAsync(file: file) else { return }
-            self.currentVideoURL = videoURL
-            let playerItem = AVPlayerItem(url:videoURL)
-            self.player.replaceCurrentItem(with: playerItem)
-            await self.player.play()
-            
-            playerItem.publisher(for: \.status)
-                .receive(on: DispatchQueue.main)
-                .filter({ $0 == .readyToPlay })
-                .sink(receiveValue: { [weak self] _ in
-                    self?.videoIsReady = true
-                    self?.videoDuration = playerItem.asset.duration.seconds
-                })
-                .store(in: &self.cancellable)
+            let videoURL = await self.mainAppModel.vaultManager.loadVaultFileToURLAsync(file: file,
+                                                                                      withSubFolder: true,
+                                                                                      subFolderName: nil)
+            await MainActor.run {
+                guard loadID == self.itemLoadID else {
+                    if let videoURL {
+                        self.mainAppModel.vaultManager.deleteFilesInBackground([videoURL])
+                    }
+                    return
+                }
+                guard let videoURL else {
+                    self.cannotPlay(file)
+                    return
+                }
+                self.currentVideoURL = videoURL
+                let playerItem = AVPlayerItem(url:videoURL)
+                self.player.replaceCurrentItem(with: playerItem)
+                self.player.play()
+                self.observeStatus(of: playerItem, file: file)
+            }
         }
+    }
+            
+    private func observeStatus(of playerItem: AVPlayerItem, file: VaultFileDB) {
+        itemStatusCancellable = playerItem.publisher(for: \.status)
+            .receive(on: DispatchQueue.main)
+            .sink(receiveValue: { [weak self] status in
+                switch status {
+                case .readyToPlay:
+                    self?.videoIsReady = true
+                    // Unknown for some videos, which the slider can't handle.
+                    let duration = playerItem.asset.duration
+                    self?.videoDuration = duration.isNumeric ? duration.seconds : nil
+                case .failed:
+                    self?.cannotPlay(file)
+                default:
+                    break
+                }
+            })
+    }
+
+    private func cannotPlay(_ file: VaultFileDB) {
+        stop()
+        if let fileID = file.id {
+            videoCannotPlay.send(fileID)
+        }
+    }
+
+    /// Loads and plays `file` unless it's already current, deleting the previous decrypted copy.
+    func play(_ file: VaultFileDB) {
+        guard file != currentFile else { return }
+        let previousURLs = [player.currentItem?.url].compactMap { $0 }
+        currentFile = file
+        setCurrentItem(file)
+        mainAppModel.vaultManager.deleteFilesInBackground(previousURLs)
+    }
+
+    /// Stops and deletes the current video's decrypted copy.
+    func stop() {
+        let previousURLs = [player.currentItem?.url].compactMap { $0 }
+        currentFile = nil
+        currentVideoURL = nil
+        setCurrentItem(nil)
+        mainAppModel.vaultManager.deleteFilesInBackground(previousURLs)
     }
     
     func playVideo()  {
         
-        if self.videoDuration == self.currentPosition {
+        if isAtEnd {
             seekVideo(to: 0.0)
         } else {
             self.player.play()
-        }
-    }
-    
-    func showNextVideo() {
-        if playList.count - 1 > currentItemIndex {
-            deleteTmpFile()
-            self.currentItemIndex += 1
-            self.setCurrentItem(playList[self.currentItemIndex])
-            self.currentFile = playList[self.currentItemIndex]
-            
-        }
-    }
-    
-    func showPreviousVideo() {
-        if currentItemIndex > 0 {
-            deleteTmpFile()
-            self.currentItemIndex -= 1
-            self.setCurrentItem(playList[self.currentItemIndex])
-            self.currentFile = playList[self.currentItemIndex]
         }
     }
     
@@ -189,7 +211,8 @@ final class PlayerViewModel: ObservableObject {
     private func seekVideo(to position: Double) {
         
         self.isSeekInProgress = true
-        self.currentPosition = position
+        // Stay within the video.
+        self.currentPosition = min(max(position, 0), videoDuration ?? .infinity)
         
         let targetTime = CMTime(seconds: self.currentPosition ,
                                 preferredTimescale: 600)
@@ -197,11 +220,6 @@ final class PlayerViewModel: ObservableObject {
             self.isSeekInProgress = false
             self.player.play()
         }
-    }
-    
-    func deleteTmpFile() {
-        guard let url = self.player.currentItem?.url else {return}
-        mainAppModel.vaultManager.deleteFiles(files: [url])
     }
 }
 

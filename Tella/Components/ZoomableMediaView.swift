@@ -7,22 +7,39 @@
 //  Licensed under MIT (https://github.com/Horizontal-org/Tella-iOS/blob/develop/LICENSE)
 //
 
-import SwiftUI
 import UIKit
 
-final class ZoomableMediaView: UIScrollView, UIScrollViewDelegate {
+final class ZoomableMediaView: UIScrollView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
 
     let mediaView: UIView
 
-    var isZoomEnabled = true {
+    /// Called on a single tap that isn't part of a double tap.
+    var onSingleTap: (() -> Void)? {
         didSet {
-            guard isZoomEnabled != oldValue else { return }
-            pinchGestureRecognizer?.isEnabled = isZoomEnabled
-            doubleTapGesture.isEnabled = isZoomEnabled
-            if !isZoomEnabled {
-                resetZoom(animated: false)
-            }
+            singleTapGesture.isEnabled = onSingleTap != nil
         }
+    }
+
+    /// The media's size, which shapes `mediaView` so zooming stops at its edges. Nil fills the view.
+    var mediaSize: CGSize? {
+        didSet {
+            // Keep the zoom when the photo replaces a thumbnail of almost the same shape.
+            let size = fittingMediaSize
+            let currentSize = mediaView.bounds.size
+            guard abs(size.width - currentSize.width) >= 1 || abs(size.height - currentSize.height) >= 1 else { return }
+            layOutMedia()
+        }
+    }
+
+    var isZoomedIn: Bool {
+        zoomScale > minimumZoomScale + 0.01
+    }
+
+    /// The size of `mediaView` at the default zoom: the media fitted in this view.
+    private var fittingMediaSize: CGSize {
+        guard let mediaSize, mediaSize.width > 0, mediaSize.height > 0 else { return bounds.size }
+        let scale = min(bounds.width / mediaSize.width, bounds.height / mediaSize.height)
+        return CGSize(width: mediaSize.width * scale, height: mediaSize.height * scale)
     }
 
     private var viewportSize = CGSize.zero
@@ -30,6 +47,11 @@ final class ZoomableMediaView: UIScrollView, UIScrollViewDelegate {
     private lazy var doubleTapGesture = UITapGestureRecognizer(
         target: self,
         action: #selector(handleDoubleTap(_:))
+    )
+
+    private lazy var singleTapGesture = UITapGestureRecognizer(
+        target: self,
+        action: #selector(handleSingleTap)
     )
 
     init(mediaView: UIView) {
@@ -47,6 +69,10 @@ final class ZoomableMediaView: UIScrollView, UIScrollViewDelegate {
 
         doubleTapGesture.numberOfTapsRequired = 2
         addGestureRecognizer(doubleTapGesture)
+        singleTapGesture.require(toFail: doubleTapGesture)
+        singleTapGesture.delegate = self
+        singleTapGesture.isEnabled = false
+        addGestureRecognizer(singleTapGesture)
         addSubview(mediaView)
     }
 
@@ -56,22 +82,32 @@ final class ZoomableMediaView: UIScrollView, UIScrollViewDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-
+        // Also called while zooming and scrolling, which must keep the layout.
         guard bounds.size != viewportSize else { return }
-
-        viewportSize = bounds.size
-        resetZoom(animated: false)
-        mediaView.frame = CGRect(origin: .zero, size: bounds.size)
-        contentSize = bounds.size
-        contentInset = .zero
-        contentOffset = .zero
+        layOutMedia()
     }
 
     func viewForZooming(in _: UIScrollView) -> UIView? {
-        isZoomEnabled ? mediaView : nil
+        mediaView
     }
 
     func scrollViewDidZoom(_: UIScrollView) {
+        centerMedia()
+    }
+
+    /// Fits `mediaView` in this view at the default zoom, and centers it.
+    private func layOutMedia() {
+        viewportSize = bounds.size
+        resetZoom(animated: false)
+        let size = fittingMediaSize
+        mediaView.frame = CGRect(origin: .zero, size: size)
+        contentSize = size
+        centerMedia()
+        contentOffset = CGPoint(x: -contentInset.left, y: -contentInset.top)
+    }
+
+    /// Centers the media while it's smaller than the view.
+    private func centerMedia() {
         let horizontalInset = max(0, (bounds.width - contentSize.width) / 2)
         let verticalInset = max(0, (bounds.height - contentSize.height) / 2)
         contentInset = UIEdgeInsets(
@@ -84,6 +120,16 @@ final class ZoomableMediaView: UIScrollView, UIScrollViewDelegate {
 
     func resetZoom(animated: Bool) {
         setZoomScale(minimumZoomScale, animated: animated)
+    }
+
+    /// Ends the current pinch, so the zoom bounces back to a valid scale.
+    func cancelZooming() {
+        pinchGestureRecognizer?.isEnabled = false
+        pinchGestureRecognizer?.isEnabled = true
+    }
+
+    @objc private func handleSingleTap() {
+        onSingleTap?()
     }
 
     @objc private func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
@@ -107,22 +153,12 @@ final class ZoomableMediaView: UIScrollView, UIScrollViewDelegate {
 
         zoom(to: targetRect, animated: true)
     }
-}
 
-struct ZoomableImageView: UIViewRepresentable {
-    var image: UIImage?
+    // MARK: - UIGestureRecognizerDelegate
 
-    func makeUIView(context _: Context) -> ZoomableMediaView {
-        let imageView = UIImageView(image: image)
-        if #available(iOS 17.0, *) {
-            imageView.preferredImageDynamicRange = .high
-        }
-        imageView.contentMode = .scaleAspectFit
-        imageView.backgroundColor = .clear
-        return ZoomableMediaView(mediaView: imageView)
-    }
-
-    func updateUIView(_ uiView: ZoomableMediaView, context _: Context) {
-        (uiView.mediaView as? UIImageView)?.image = image
+    /// Lets a swipe or pinch that starts as the single tap fires run with it, not be cancelled.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        gestureRecognizer === singleTapGesture
     }
 }

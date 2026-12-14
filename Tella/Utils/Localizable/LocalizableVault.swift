@@ -83,6 +83,13 @@ enum LocalizableVault: String, LocalizableDelegate {
     case saveToDeviceSheetExpl = "Vault_SaveToDevice_SheetExpl"
     case saveToDeviceSaveSheetAction = "Vault_SaveToDevice_Save_SheetAction"
     case saveToDeviceCancelSheetAction = "Vault_SaveToDevice_Cancel_SheetAction"
+    case saveToDeviceFileSavedToast = "Vault_SaveToDevice_FileSaved_Toast"
+
+    case unsupportedFileExpl = "Vault_UnsupportedFile_Expl"
+    case saveUnsupportedFileSheetTitle = "Vault_SaveUnsupportedFile_SheetTitle"
+    case saveUnsupportedFileSheetExpl1 = "Vault_SaveUnsupportedFile_SheetExpl1"
+    case saveUnsupportedFileSheetExpl2 = "Vault_SaveUnsupportedFile_SheetExpl2"
+    case saveUnsupportedFileSheetExpl3 = "Vault_SaveUnsupportedFile_SheetExpl3"
     
     case importDeleteTitle = "Vault_ImportDelete_Title"
     case importDeleteContent = "Vault_ImportDelete_Content"

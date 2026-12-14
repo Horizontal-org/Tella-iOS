@@ -56,7 +56,6 @@ struct CameraView: View {
     }
     
     private func getSettingsAlertView() -> Alert {
-        // The alert follows a denial, so if the camera is allowed, only the microphone is missing.
         let isOnlyMicrophoneMissing = CameraPermissionHandler.isCameraAuthorized
         let deniedAccess = isOnlyMicrophoneMissing
         ? LocalizableRecorder.deniedAudioPermissionExpl1.localized

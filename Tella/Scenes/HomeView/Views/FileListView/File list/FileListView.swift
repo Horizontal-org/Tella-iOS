@@ -9,7 +9,6 @@ import SwiftUI
 struct FileListView: View {
 
     @StateObject var fileListViewModel : FileListViewModel
-    @State var showFileDetails : Bool = false
     @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
     
     var title : String = ""
@@ -42,15 +41,12 @@ struct FileListView: View {
         }
         .onReceive(fileListViewModel.$showFileDetails) { value in
             if value {
-                navigateTo(destination: fileDetailView)
+                openSelectedFile()
             }
         }
         .onReceive(fileListViewModel.toastMessage) { message in
             Toast.displayToast(message: message)
         }
-        .onAppear(perform: {
-            fileListViewModel.fileActionSource = .listView
-        })
     }
     
     var contentView: some View {
@@ -85,10 +81,10 @@ struct FileListView: View {
         }
     }
     
-    var fileDetailView: FileDetailsView {
-        FileDetailsView(mainAppModel: fileListViewModel.mainAppModel,
-                        currentFile: fileListViewModel.selectedFiles.first,
-                        fileListViewModel:fileListViewModel)
+    /// Opens files in the viewer, which swipes through the list's files and folders.
+    private func openSelectedFile() {
+        guard let file = fileListViewModel.selectedFiles.first else { return }
+        MediaViewerViewController.present(currentFile: file, fileListViewModel: fileListViewModel)
     }
     
     @ViewBuilder

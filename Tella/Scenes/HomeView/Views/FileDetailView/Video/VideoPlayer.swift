@@ -7,30 +7,19 @@
 import SwiftUI
 import AVFoundation
 
+/// The video in the editors. Zooming it doesn't change the saved copy.
 struct CustomVideoPlayer: UIViewRepresentable {
     
     var player: AVPlayer
-    @Binding var rotationAngle: Int
-    var isZoomEnabled: Bool = false
     
     func makeUIView(context _: Context) -> ZoomableMediaView {
-        let playerView = VideoPlayerView()
-        playerView.player = player
-        
-        let container = ZoomableMediaView(mediaView: playerView)
-        container.isZoomEnabled = isZoomEnabled
-        return container
+        let mediaView = MediaViewerMediaView()
+        let zoomView = ZoomableMediaView(mediaView: mediaView)
+        // Zoomed in, the video stops at its own edges.
+        mediaView.onMediaSizeChange = { [weak zoomView] size in zoomView?.mediaSize = size }
+        mediaView.attachPlayer(player)
+        return zoomView
     }
     
-    func updateUIView(_ uiView: ZoomableMediaView, context _: Context) {
-        guard let playerView = uiView.mediaView as? VideoPlayerView else { return }
-        
-        if playerView.player !== player {
-            playerView.player = player
-        }
-        if !isZoomEnabled {
-            playerView.rotateVideo(by: rotationAngle)
-        }
-        uiView.isZoomEnabled = isZoomEnabled
-    }
+    func updateUIView(_: ZoomableMediaView, context _: Context) {}
 }

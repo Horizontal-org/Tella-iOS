@@ -61,3 +61,13 @@ protocol VaultManagerInterface {
     func deleteContainerDirectory()
     func deleteRootFile()
 }
+
+extension VaultManagerInterface {
+    /// Securely deletes decrypted temporary copies and their empty folders, in the background.
+    func deleteFilesInBackground(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        DispatchQueue.global(qos: .utility).async {
+            self.deleteTmpFilesWithParents(files: urls)
+        }
+    }
+}

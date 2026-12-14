@@ -11,17 +11,24 @@ enum MoreButtonType {
     case grid
     case list
     case navigationBar
+    /// The viewer's app bar: the actions show in a sheet that scrolls in landscape.
+    case mediaViewer
 }
 
 struct MoreFileActionButton: View {
 
     @ObservedObject var fileListViewModel: FileListViewModel
-    @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
 
     @State var fileNameToUpdate : String = ""
 
     var file: VaultFileDB? = nil
     var moreButtonType : MoreButtonType
+    /// Called after a delete, for the viewer to show another file or close.
+    var didDeleteFile: (() -> Void)? = nil
+    /// Replaces Edit, to reuse the viewer's decrypted video. The viewer shows Edit only when set.
+    var editFile: (() -> Void)? = nil
+    /// Called in place of Save to device.
+    var saveFile: (() -> Void)? = nil
     @State var fileData: Data?
 
     var body: some View {
@@ -29,7 +36,7 @@ struct MoreFileActionButton: View {
             switch moreButtonType {
             case .grid:
                 gridMoreButton.eraseToAnyView()
-            case .list, .navigationBar:
+            case .list, .navigationBar, .mediaViewer:
                 listMoreButton.eraseToAnyView()
             }
 
@@ -41,7 +48,7 @@ struct MoreFileActionButton: View {
             showFileActionSheet()
         } label: {
             Image("files.more")
-                .padding(.all, moreButtonType == .navigationBar ? 20 : 13)
+                .padding(.all, moreButtonType == .list ? 13 : 20)
         }
     }
 
@@ -60,6 +67,19 @@ struct MoreFileActionButton: View {
     private func showFileActionSheet() {
         if let file = file {
             fileListViewModel.updateSingleSelection(for: file)
+        }
+
+        if moreButtonType == .mediaViewer {
+            let items = fileListViewModel.fileActionItems.filter {
+                editFile != nil || $0.type as? FileActionType != .edit
+            }
+            showScrollableActionListBottomSheet(items: items,
+                                                headerTitle: fileListViewModel.fileActionsTitle) { item in
+                self.dismiss {
+                    self.handleActions(item: item)
+                }
+            }
+            return
         }
 
         let content = ActionListBottomSheet(items: fileListViewModel.fileActionItems,
@@ -94,7 +114,11 @@ struct MoreFileActionButton: View {
             }
 
         case .save:
-            showSaveConfirmationSheet()
+            if let saveFile {
+                saveFile()
+            } else {
+                showSaveConfirmationSheet()
+            }
 
         case .info:
             self.showFileInfoView()
@@ -105,7 +129,11 @@ struct MoreFileActionButton: View {
 
         case .edit:
             deselectFiles()
-            editFileAction()
+            if let editFile {
+                editFile()
+            } else {
+                editFileAction()
+            }
 
         default:
             break
@@ -201,10 +229,7 @@ struct MoreFileActionButton: View {
             } else {
                 self.dismiss {
                     deleteAction()
-                    if fileListViewModel.fileActionSource == .details {
-                        self.presentationMode.wrappedValue.dismiss()
-                    }
-
+                    didDeleteFile?()
                 }
             }
 
@@ -232,10 +257,7 @@ struct MoreFileActionButton: View {
                                          didConfirmAction:{
             self.dismiss {
                 deleteAction()
-                if fileListViewModel.fileActionSource == .details {
-                    self.presentationMode.wrappedValue.dismiss()
-                }
-
+                didDeleteFile?()
             }
         },didCancelAction:  {
             self.dismiss()

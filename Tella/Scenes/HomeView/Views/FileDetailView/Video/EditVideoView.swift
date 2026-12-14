@@ -22,8 +22,7 @@ struct EditVideoView: View {
                 EditMediaHeaderView(viewModel: viewModel,
                                     showRotate: {showRotateVideo()},
                                     isMiddleButtonEnabled: $viewModel.videoIsReady)
-                CustomVideoPlayer(player: viewModel.player,
-                                  rotationAngle: .constant(0))
+                CustomVideoPlayer(player: viewModel.player)
                 .frame(maxWidth: .infinity, maxHeight:  UIScreen.screenHeight / 0.6)
                 if viewModel.videoIsReady {
                     EditMediaControlButtonsView(viewModel: viewModel)

@@ -1,5 +1,5 @@
 //
-//  Copyright © 2023 HORIZONTAL. 
+//  Copyright © 2023 HORIZONTAL.
 //  Licensed under MIT (https://github.com/Horizontal-org/Tella-iOS/blob/develop/LICENSE)
 //
 
@@ -21,7 +21,7 @@ class VaultFileDB : Codable, Hashable, ObservableObject {
     var width : Double?
     var height : Double?
     var hash : String?
-
+    
     enum CodingKeys: String, CodingKey {
         case id = "c_id"
         case type = "c_type"
@@ -67,7 +67,7 @@ class VaultFileDB : Codable, Hashable, ObservableObject {
         self.width = width
         self.height = height
         self.hash = hash
-
+        
     }
     
     init(id: String = UUID().uuidString,
@@ -90,7 +90,7 @@ class VaultFileDB : Codable, Hashable, ObservableObject {
         self.created = Date()
         self.hash = file.sha256
     }
-
+    
     init(vaultFile :VaultFile) {
         self.id = vaultFile.containerName
         self.type = vaultFile.type == .folder ? .directory : .file
@@ -158,7 +158,7 @@ class VaultFileDB : Codable, Hashable, ObservableObject {
         let height = dictionnary[CodingKeys.height.rawValue] as? Double
         
         let hash = dictionnary[CodingKeys.hash.rawValue] as? String
-
+        
         self.id = id ?? ""
         self.type = type
         self.thumbnail = thumbnail
@@ -297,24 +297,53 @@ extension VaultFileDB {
             return self.mimeType?.tellaFileType ?? .other
         }
     }
-    
+
+    /// True for photos and videos.
+    var isMedia: Bool {
+        tellaFileType == .image || tellaFileType == .video
+    }
+
+    /// True for files Tella can edit.
+    var isEditable: Bool {
+        isMedia || tellaFileType == .audio
+    }
+
+    var isPDF: Bool {
+        mimeType?.isPDF == true
+    }
+
     var fileExtension: String {
         get {
             return self.mimeType?.getExtension() ?? ""
         }
     }
+
+    var nameWithExtension: String {
+        let fileExtension = self.fileExtension
+        guard !fileExtension.isEmpty,
+              (name as NSString).pathExtension.lowercased() != fileExtension.lowercased() else {
+            return name
+        }
+        return name + "." + fileExtension
+    }
+
+    /// The stored dimensions of the photo or video.
+    var mediaSize: CGSize? {
+        guard let width, let height, width > 0, height > 0 else { return nil }
+        return CGSize(width: width, height: height)
+    }
 }
 
 
 extension Array where Element == Dictionary<String,Any>{
-      func getVaultFiles() -> [VaultFileDB] {
+    func getVaultFiles() -> [VaultFileDB] {
         return self.compactMap{VaultFileDB.init(dictionnary: $0)}
     }
 }
 
 extension VaultFileDB {
     func getCopyName(from vaultFilesManager: VaultFilesManager?) -> String {
-
+        
         var baseName: String
         var copyNumber = 0
         

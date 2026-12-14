@@ -22,13 +22,4 @@ extension VaultFileDB {
         return file
     }
 
-    static func stubFiles() -> [VaultFileDB] {
-        return [VaultFileDB.stub(),
-                VaultFileDB.stub(),
-                VaultFileDB.stub(),
-                VaultFileDB.stub(),
-                VaultFileDB.stub(),
-                VaultFileDB.stub()]
-    }
-    
 }
