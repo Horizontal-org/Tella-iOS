@@ -36,7 +36,7 @@ struct NavigationHeaderView: View {
     
     var isRightButtonEnabled: Bool = true
     
-    /// Fades the old title out and the new one in when the title changes.
+    /// Cross-fades the title when it changes.
     var animatesTitleChange: Bool = false
     
     var body: some View {

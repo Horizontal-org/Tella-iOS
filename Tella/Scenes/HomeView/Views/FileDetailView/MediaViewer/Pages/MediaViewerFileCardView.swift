@@ -8,13 +8,13 @@
 
 import SwiftUI
 
-/// How the media viewer shows a folder, or a file that Tella cannot open
+/// The card for a folder, or for a file the viewer can't open.
 
 struct MediaViewerFileCardView: View {
     
     let file: VaultFileDB
     let size: Int?
-    /// True while the file is decrypted, before choosing where to save it.
+    /// True while the file is being decrypted for saving.
     let isSaving: Bool
     let onTap: () -> Void
     let onSave: () -> Void
@@ -41,7 +41,9 @@ struct MediaViewerFileCardView: View {
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
-        .onTapGesture(perform: onTap)
+        .if(canBeSaved) { view in
+            view.onTapGesture(perform: onTap)
+        }
         .environment(\.layoutDirection, LanguageManager.shared.currentLanguage.layoutDirection)
         .ignoresSafeArea()
     }
@@ -52,9 +54,7 @@ struct MediaViewerFileCardView: View {
                 .fill(Color.white.opacity(0.2))
                 .frame(width: 35, height: 35)
                 .overlay(
-                    file.listImage
-                        .frame(width: .tinyIconSize, height: 35)
-                        .cornerRadius(5)
+                    Image(uiImage: file.iconImage)
                 )
             
             VStack(alignment: .leading, spacing: 2) {

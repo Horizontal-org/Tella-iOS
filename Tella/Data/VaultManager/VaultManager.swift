@@ -56,7 +56,11 @@ class VaultManager : VaultManagerInterface, ObservableObject{
     }
     
     func loadFileData(file vaultFile: VaultFileDB) -> Data? {
-        guard let fileURL = loadVaultFileToURL(file: vaultFile) else {
+        // A preview and an editor can read the same file concurrently.
+        guard let id = vaultFile.id,
+              let fileURL = loadFileToURL(fileName: vaultFile.name,
+                                          fileExtension: vaultFile.fileExtension,
+                                          identifier: id) else {
             return nil
         }
         

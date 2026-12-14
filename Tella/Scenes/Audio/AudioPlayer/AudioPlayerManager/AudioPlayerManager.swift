@@ -12,9 +12,6 @@ protocol AudioManager {
     func playRecord()
     func pauseRecord()
     
-    func fastForwardRecord()
-    func rewindBackRecord()
-    
 }
 
 class AudioPlayerManager: AudioManager {
@@ -33,17 +30,5 @@ class AudioPlayerManager: AudioManager {
     }
     func pauseRecord() {
         self.audioPlayer.pausePlayback()
-    }
-    
-    func stopRecord() {
-        self.audioPlayer.pausePlayback()
-    }
-    
-    func fastForwardRecord() {
-        self.audioPlayer.fastForwardRecord()
-    }
-    
-    func rewindBackRecord() {
-        self.audioPlayer.rewindBackRecord()
     }
 }

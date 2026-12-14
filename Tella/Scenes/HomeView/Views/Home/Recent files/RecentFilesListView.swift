@@ -35,30 +35,49 @@ struct RecentFilesListView: View {
     }
     
     var recentFilesView: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 7) {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
                 
-                // The 3 first or all items
-                ForEach(0..<number, id: \.self) { i in
-                    RecentFileCell(recentFile: recentFiles[i].wrappedValue,
-                                   desination: FileDetailsView(mainAppModel: mainAppModel,
-                                                               currentFile: recentFiles[i].wrappedValue,
-                                                               fileListViewModel: FileListViewModel(mainAppModel: mainAppModel,
-                                                                                                    selectedFile: recentFiles[i].wrappedValue))
-                    )
-                }
-                
-                // More button
-                if !moreRecentFilesLoaded && recentFiles.wrappedValue.count >  3 {
-                    Button {
-                        moreRecentFilesLoaded = true
-                    } label: {
-                        LoadMoreCell(fileNumber: recentFiles.wrappedValue.count - 3)
+                    // The 3 first or all items
+                    ForEach(0..<number, id: \.self) { i in
+                        let recentFile = recentFiles[i].wrappedValue
+                        RecentFileCell(recentFile: recentFile) {
+                            showFile(recentFile)
+                        }
                     }
+                    
+                    // More button
+                    if !moreRecentFilesLoaded && recentFiles.wrappedValue.count >  3 {
+                        Button {
+                            moreRecentFilesLoaded = true
+                        } label: {
+                            LoadMoreCell(fileNumber: recentFiles.wrappedValue.count - 3)
+                        }
+                    }
+                }.padding(.trailing, 17)
+                
+            }
+            .frame(height: 75)
+            .onReceive(MediaViewerThumbnailRegistry.shared.revealRequests) { fileID in
+                // Scroll to the viewer's file, so it can close into it.
+                if let index = displayedFiles.firstIndex(where: { $0.id == fileID }) {
+                    proxy.scrollTo(index)
                 }
-            }.padding(.trailing, 17)
+            }
+        }
+    }
+    
+    private var displayedFiles: [VaultFileDB] {
+        Array(recentFiles.wrappedValue.prefix(number))
+    }
             
-        }.frame(height: 75)
+    /// Opens the file in the viewer, which swipes through the recent files shown.
+    private func showFile(_ file: VaultFileDB) {
+        MediaViewerViewController.present(files: displayedFiles,
+                                          currentFile: file,
+                                          fileListViewModel: FileListViewModel(mainAppModel: mainAppModel,
+                                                                               selectedFile: file))
     }
 }
 

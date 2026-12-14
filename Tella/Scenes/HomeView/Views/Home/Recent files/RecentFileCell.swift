@@ -6,18 +6,17 @@
 
 import SwiftUI
 
-struct RecentFileCell<Destination:View>: View {
+struct RecentFileCell: View {
     
     let recentFile: VaultFileDB
-    let desination: Destination
+    let action: () -> Void
     
     var body: some View {
-        Button {
-            navigateTo(destination: desination)
-        } label: {
+        Button(action: action) {
             ZStack{
                 recentFile.gridImage
                     .frame(width: 75, height: 75)
+                    .mediaViewerThumbnail(for: recentFile)
             }
         }
     }

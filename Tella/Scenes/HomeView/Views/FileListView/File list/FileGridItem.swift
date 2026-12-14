@@ -36,6 +36,7 @@ struct FileGridItem: View {
         ZStack {
             
             file.gridImage
+                .mediaViewerThumbnail(for: file)
             
             self.fileNameText
             

@@ -12,11 +12,6 @@ import Foundation
 import SwiftUI
 import Combine
 
-enum FileActionSource {
-    case details
-    case listView
-}
-
 enum FileListType {
     case cameraGallery
     case recordList
@@ -45,7 +40,6 @@ class FileListViewModel: ObservableObject {
     var mainAppModel: MainAppModel
     var filterType: FilterType
     var oldParentFile : VaultFileDB?
-    var fileActionSource : FileActionSource = .listView
     var fileListType : FileListType = .fileList
     var resultFile : Binding<[VaultFileDB]?>?
 
@@ -229,7 +223,6 @@ class FileListViewModel: ObservableObject {
         mainAppModel:MainAppModel,
         filterType:FilterType = .all,
         rootFile:VaultFileDB? = nil,
-        fileActionSource : FileActionSource = .listView,
         fileListType : FileListType = .fileList,
         resultFile : Binding<[VaultFileDB]?>? = nil,
         selectedFile: VaultFileDB? = nil
@@ -239,7 +232,6 @@ class FileListViewModel: ObservableObject {
         self.filterType = filterType
         self.rootFile = rootFile
         self.oldParentFile = rootFile
-        self.fileActionSource = fileActionSource
         self.fileListType = fileListType
         self.resultFile = resultFile
 
@@ -360,10 +352,6 @@ extension FileListViewModel {
 
     func getFiles() {
         vaultFiles = mainAppModel.vaultFilesManager?.getVaultFiles(parentId: self.rootFile?.id, filter: self.filterType, sort: self.sortBy) ?? []
-    }
-
-    func getVideoFiles() -> [VaultFileDB] {
-        return mainAppModel.vaultFilesManager?.getVaultFiles(parentId: self.rootFile?.id, filter: .video, sort: self.sortBy) ?? []
     }
 
     func addFolder(name: String) {

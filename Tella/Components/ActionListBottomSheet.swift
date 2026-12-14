@@ -14,27 +14,57 @@ struct ActionListBottomSheet: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            
-            // Title
-            Text(self.headerTitle)
-                .padding(.bottom, 10)
-                .foregroundColor(.white)
-                .font(.custom(Styles.Fonts.semiBoldFontName, size: 17))
-            
-            // Items
-            ForEach(items, id: \.content) { item in
-                
-                switch item.viewType {
-                case .item:
-                    if item.isActive {
-                        ListActionSheetRow(item: item, action: {action(item)})
-                    }
-                case .divider:
-                    Divider()
-                        .frame(height: 0.5)
-                        .background(Color.white)
-                        .padding(EdgeInsets(top: 7, leading: -10 , bottom: 7, trailing: -10))
+            ActionListHeader(title: headerTitle)
+            ActionListRows(items: items, action: action)
+        }
+    }
+}
+
+/// The title of an action list.
+struct ActionListHeader: View {
+
+    let title: String
+
+    var body: some View {
+        CustomText(title, style: .heading2Style)
+            .padding(.bottom, 10)
+    }
+}
+
+/// The rows of an action list, with dividers between groups.
+struct ActionListRows: View {
+
+    let items: [ListActionSheetItem]
+    var action: ((ListActionSheetItem) -> Void)
+
+    private static let dividerHeight: CGFloat = 0.5
+    private static let dividerVerticalPadding: CGFloat = 7
+
+    /// The height of the rows, to check whether they fit on screen.
+    static func height(of items: [ListActionSheetItem]) -> CGFloat {
+        items.reduce(0) { height, item in
+            switch item.viewType {
+            case .item:
+                return height + (item.isActive ? ListActionSheetRow.height : 0)
+            case .divider:
+                return height + dividerHeight + dividerVerticalPadding * 2
+            }
+        }
+    }
+
+    var body: some View {
+        ForEach(items, id: \.content) { item in
+
+            switch item.viewType {
+            case .item:
+                if item.isActive {
+                    ListActionSheetRow(item: item, action: {action(item)})
                 }
+            case .divider:
+                Divider()
+                    .frame(height: Self.dividerHeight)
+                    .background(Color.white)
+                    .padding(EdgeInsets(top: Self.dividerVerticalPadding, leading: -10 , bottom: Self.dividerVerticalPadding, trailing: -10))
             }
         }
     }
@@ -42,6 +72,9 @@ struct ActionListBottomSheet: View {
 
 
 struct ListActionSheetRow: View {
+
+    static let height: CGFloat = 50
+
     var item: ListActionSheetItem
     var action: (() -> Void)
     
@@ -64,7 +97,7 @@ struct ListActionSheetRow: View {
                 Spacer()
             }
             .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-        }).frame(height: 50, alignment: .center)
+        }).frame(height: Self.height, alignment: .center)
             .padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
     }
 }

@@ -57,7 +57,14 @@ struct TellaApp: App {
     /// Only call this when the app really locks.
     private func dismissPresentedViewsBeforeLock() {
         guard appViewState.currentView != .LOCK else { return }
-        UIApplication.getTopViewController()?.dismiss(animated: false)
+        // Dismiss from the first presenter to close every screen above, like the viewer and its sheets.
+        var viewController = UIApplication.getTopViewController()
+        var firstPresenter: UIViewController?
+        while let presenter = viewController?.presentingViewController {
+            firstPresenter = presenter
+            viewController = presenter
+        }
+        firstPresenter?.dismiss(animated: false)
     }
     
     func saveData(lockAppType: LockAppType) {
