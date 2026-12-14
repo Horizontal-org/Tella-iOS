@@ -766,3 +766,15 @@
 "Camera_Flash_Off" = "Kujimika";
 "Common_Action_Cancel" = "Kuvhala";
 "Common_Action_Remove" = "Kuvhissa";
+"Camera_Resolution_Highest" = "Highest possible";
+"Camera_Resolution_Status" = "%@ resolution";
+"Camera_Resolution_Medium" = "Medium";
+"Camera_Resolution_High" = "High";
+"Camera_Resolution_Expl" = "A higher resolution means that the video will be of higher quality, but the file size will also be larger.";
+"Camera_Resolution_Low" = "Low";
+"Vault_SaveToDevice_FileSaved_Toast" = "1 file was saved to your device.";
+"Vault_SaveUnsupportedFile_SheetExpl3" = "This may expose the content of the file.";
+"Vault_SaveUnsupportedFile_SheetExpl1" = "This file format cannot be opened in Tella.";
+"Vault_SaveUnsupportedFile_SheetTitle" = "Save “%@” to device?";
+"Vault_UnsupportedFile_Expl" = "This file format cannot be opened in Tella";
+"Vault_SaveUnsupportedFile_SheetExpl2" = "Would you like to save the file to your device to open it through a different app?";
