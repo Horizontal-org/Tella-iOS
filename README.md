@@ -24,9 +24,9 @@
 
 In challenging environments, with limited or no internet connectivity or in the face of repression, Tella is an app that makes it easier and safer to document human rights violations and collect data. Tella is available Android and iOS. 
 
-More information about how to get Tella --including user guides-- can be found on our [documentation platform](https://docs.tella-app.org/).
+More information about how to get Tella --including user guides-- can be found on our [documentation platform](https://tella.app/docs/).
 
-| [![Encrypting](docs/encrypting.gif)](https://tella-app.org/features#encryption/) | [![Server Connections](docs/connections.gif)](https://tella-app.org/for-organizations) |
+| [![Encrypting](docs/encrypting.gif)](https://tella.app/features#encryption) | [![Server Connections](docs/connections.gif)](https://tella.app/for-organizations) |
 |:---:|:---:|
 | Taking and encrypting a photo | Collecting data |
 
@@ -57,12 +57,12 @@ Tella is used by:
 - Electoral observation and monitoring organizations to monitor elections from inside and outside polling stations in real time and expose electoral fraud.
 - Research institutions and international organizations to conduct research, interviews or surveys in challenging environments, particularly in conflict areas.
 
-You can read [user stories here](https://tella-app.org/user-stories).
+You can read [user stories here](https://tella.app/user-stories).
 
 
 ## Detailed list of features <a id="features"></a>
 
-A detailed list of features for both Tella Android and iOS can be found [on the documentation](https://tella-app.org/features).
+A detailed list of features for both Tella Android and iOS can be found [on the documentation](https://tella.app/features).
 
 
 ## How to get Tella and start using it? <a id="use-tella"></a>
@@ -71,22 +71,22 @@ A detailed list of features for both Tella Android and iOS can be found [on the 
 Tella for iOS can downloaded [from the App Store](https://apps.apple.com/us/app/tella-document-protect/id1598152580).
 
 ### Get started on Tella iOS
-A get started guide for Tella iOS is available [here](https://tella-app.org/get-started-ios).
+A get started guide for Tella iOS is available [here](https://tella.app/get-started-ios).
 
 
 ## Tech & frameworks used <a id="tech-used"></a>
 - [Secure Enclave](https://support.apple.com/guide/security/secure-enclave-overview-sec59b0b31ff/web) for security.
 - [SwiftUI](https://developer.apple.com/documentation/swiftui) for presenting views and interfaces
 - [AVFoundation](https://developer.apple.com/documentation/avfoundation), and [QuickLook](https://developer.apple.com/documentation/quicklook) for previewing files in app.
-- [Mantis](https://github.com/guoyingtao/Mantis) for [edit image feature](https://tella-app.org/features#edit-media). 
-- [GoogleSignIn](https://github.com/google/GoogleSignIn-iOS) and [GoogleAPIClientForREST/Drive](https://github.com/google/google-api-objectivec-client-for-rest) to implement [google drive connection](https://tella-app.org/g-drive)
+- [Mantis](https://github.com/guoyingtao/Mantis) for [edit image feature](https://tella.app/features#edit-media). 
+- [GoogleSignIn](https://github.com/google/GoogleSignIn-iOS) and [GoogleAPIClientForREST/Drive](https://github.com/google/google-api-objectivec-client-for-rest) to implement [google drive connection](https://tella.app/g-drive)
 - [SQLCipher](https://github.com/sqlcipher/sqlcipher) for encrypted DataBase. 
-- [NextcloudKit](https://github.com/nextcloud/NextcloudKit) a package added to implement [Nextcloud connection](https://tella-app.org/nexcloud).
+- [NextcloudKit](https://github.com/nextcloud/NextcloudKit) a package added to implement [Nextcloud connection](https://tella.app/nextcloud).
 
 
 ## Contributing to the code <a id="contributing"></a>
 
-**Step 1: Get familiar with Tella.** The best way is simply to download Tella play with it and try the different features, or [read our documentation here](https://docs.tella-app.org).
+**Step 1: Get familiar with Tella.** The best way is simply to download Tella play with it and try the different features, or [read our documentation here](https://tella.app/docs/).
 
 **Step 2: Find an issue to work on.** Please find an issue that you would like to take on and comment to assign yourself if no one else has done so already. [All issues with the label `good first issue`](https://github.com/Horizontal-org/Tella-iOS/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) are good ways to get started. Also, feel free to ask questions in the issues, and we will get back to you ASAP!
 
@@ -109,7 +109,7 @@ Tella is translated by users and supporters on [Weblate](https://hosted.weblate.
 ## Contact us <a id="contact"></a>
 We love hearing from users, designers, and developers!
 
-We host monthly [community meetings](https://tella-app.org/community-meetings) and we offer different ways to [contact-us](https://tella-app.org/contact-us).
+We offer different ways to [contact us](https://tella.app/contact-us).
 
 If you have any question, ideas or suggestions on how we can improve or what new features we should add, or if you need support deploying Tella, don't hesitate to reach out!
 
