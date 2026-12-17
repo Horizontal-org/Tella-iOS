@@ -100,6 +100,8 @@ A get started guide for Tella iOS is available [here](https://tella.app/get-star
 
 ## Translating the app <a id="translating"></a>
 
+Tella is currently available in [more than 20 languages](https://tella.app/translating-tella). We are always looking to translate Tella into more languages.
+
 Tella is translated by users and supporters on [Weblate](https://hosted.weblate.org/engage/tella/). If you'd like to help make Tella available in your language, or if you noticed a mistake or a missing translation, you can join and start translating there — no coding required. More guidance on how to do it [here](https://tella.app/translating-tella). If you need any help, please [contact us!](https://tella.app/contact-us)
 
 [![Tella iOS translation progress](https://hosted.weblate.org/widget/tella/ios-strings/multi-auto.svg)](https://hosted.weblate.org/engage/tella/)
