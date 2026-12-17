@@ -10,7 +10,7 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// The viewer's file actions: edit, move to another folder, and save to the device.
+/// The viewer's file actions: edit, preview, move to another folder, and save to the device.
 @MainActor
 final class MediaViewerFileActions: NSObject {
 
@@ -79,6 +79,14 @@ final class MediaViewerFileActions: NSObject {
         default:
             break
         }
+    }
+
+    func preview(_ file: VaultFileDB) {
+        guard let presenter = availablePresenter else { return }
+        let controller = UIHostingController(rootView: MediaViewerQuickLookView(file: file, vaultManager: vaultManager))
+        // Over the viewer, which keeps landscape allowed.
+        controller.modalPresentationStyle = .overFullScreen
+        presenter.present(controller, animated: true)
     }
 
     func save(_ file: VaultFileDB) {

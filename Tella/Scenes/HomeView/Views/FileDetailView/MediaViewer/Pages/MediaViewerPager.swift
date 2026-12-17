@@ -296,7 +296,9 @@ private extension MediaViewerHostingPageCell where Content == MediaViewerFileCar
         show(file, in: MediaViewerFileCardView(file: file,
                                                size: viewModel.size(of: file),
                                                isSaving: fileActions.isSaving(file),
+                                               canBePreviewed: MediaViewerQuickLookViewModel.canPreview(file),
                                                onTap: { [weak self] in self?.onSingleTap?() },
+                                               onPreview: { [weak fileActions] in fileActions?.preview(file) },
                                                onSave: { [weak fileActions] in fileActions?.saveUnsupported(file) }))
     }
 }

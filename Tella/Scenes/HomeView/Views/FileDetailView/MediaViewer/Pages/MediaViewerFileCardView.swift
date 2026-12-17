@@ -8,7 +8,8 @@
 
 import SwiftUI
 
-/// The card for a folder, or for a file the viewer can't open.
+/// The card for a folder, or for a file the viewer can't open. Opens the file in Quick Look when it
+/// can show it, or else saves it to the device.
 
 struct MediaViewerFileCardView: View {
     
@@ -16,7 +17,10 @@ struct MediaViewerFileCardView: View {
     let size: Int?
     /// True while the file is being decrypted for saving.
     let isSaving: Bool
+    /// True when Quick Look can show the file.
+    let canBePreviewed: Bool
     let onTap: () -> Void
+    let onPreview: () -> Void
     let onSave: () -> Void
     
     /// As wide in landscape as in portrait.
@@ -30,7 +34,7 @@ struct MediaViewerFileCardView: View {
         VStack(spacing: 24) {
             card
             
-            if canBeSaved {
+            if canBeSaved && !canBePreviewed {
                 CustomText(LocalizableVault.unsupportedFileExpl.localized,
                            style: .body1Style,
                            alignment: .center,
@@ -70,7 +74,7 @@ struct MediaViewerFileCardView: View {
             Spacer(minLength: 0)
             
             if canBeSaved {
-                saveButton
+                actionButton
             }
         }
         .padding(.horizontal, .smallMedium)
@@ -81,20 +85,30 @@ struct MediaViewerFileCardView: View {
         )
     }
     
-    private var saveButton: some View {
+    private var actionButton: some View {
         ZStack {
             if isSaving {
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: .white))
+            } else if canBePreviewed {
+                iconButton(.viewIcon,
+                           label: LocalizableResources.resourcesDownloadViewSheetSelect.localized,
+                           action: onPreview)
             } else {
-                Button(action: onSave) {
-                    Image(.saveIcon)
-                        .frame(width: 48, height: 48)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel(LocalizableVault.moreActionsSaveSheetSelect.localized)
+                iconButton(.saveIcon,
+                           label: LocalizableVault.moreActionsSaveSheetSelect.localized,
+                           action: onSave)
             }
         }
         .frame(width: 48, height: 48)
+    }
+    
+    private func iconButton(_ icon: ImageResource, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(icon)
+                .frame(width: 48, height: 48)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
     }
 }

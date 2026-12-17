@@ -60,7 +60,6 @@ final class MediaViewerAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDel
                     return
                 }
                 player.delegate = self
-                player.prepareToPlay()
                 self.player = player
                 self.duration = player.duration
                 self.isReady = true
@@ -76,10 +75,25 @@ final class MediaViewerAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDel
         }
     }
 
+    /// Plays in the background: starting the audio session can block the main thread.
     private func play() {
-        guard let player, player.play() else { return }
+        guard let player else { return }
         isPlaying = true
-        startTimer()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let isStarted = player.play()
+            DispatchQueue.main.async {
+                guard let self, self.player === player, self.isPlaying else {
+                    // Paused or closed meanwhile.
+                    player.pause()
+                    return
+                }
+                if isStarted {
+                    self.startTimer()
+                } else {
+                    self.isPlaying = false
+                }
+            }
+        }
     }
 
     func pause() {
