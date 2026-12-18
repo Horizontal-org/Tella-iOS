@@ -10,17 +10,24 @@ var bundleKey: UInt8 = 0
 
 class AnyLanguageBundle: Bundle {
     
+    /// Shows English for texts not translated yet
+    private static let englishBundle = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:))
+    
     override func localizedString(forKey key: String,
                                   value: String?,
                                   table tableName: String?) -> String {
         
-        guard let path = objc_getAssociatedObject(self, &bundleKey) as? String,
-            let bundle = Bundle(path: path) else {
-                
-                return super.localizedString(forKey: key, value: value, table: tableName)
+        let text: String
+        if let path = objc_getAssociatedObject(self, &bundleKey) as? String,
+           let bundle = Bundle(path: path) {
+            text = bundle.localizedString(forKey: key, value: nil, table: tableName)
+        } else {
+            text = super.localizedString(forKey: key, value: nil, table: tableName)
         }
         
-        return bundle.localizedString(forKey: key, value: value, table: tableName)
+        // Not translated yet: the text is empty or missing (iOS then returns the key).
+        guard text.isEmpty || text == key else { return text }
+        return Self.englishBundle?.localizedString(forKey: key, value: value, table: tableName) ?? value ?? key
     }
 }
 
