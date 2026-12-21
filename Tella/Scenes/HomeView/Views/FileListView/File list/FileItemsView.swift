@@ -22,10 +22,20 @@ struct FileItemsView: View {
 
     
     var body: some View {
-        if fileListViewModel.viewType == .list {
-            itemsListView
-        } else {
-            itemsGridView
+        ScrollViewReader { proxy in
+            Group {
+                if fileListViewModel.viewType == .list {
+                    itemsListView
+                } else {
+                    itemsGridView
+                }
+            }
+            .onReceive(MediaViewerThumbnailRegistry.shared.revealRequests) { fileID in
+                // Scroll to the viewer's file, so it can close into its thumbnail.
+                if let file = files.first(where: { $0.id == fileID }) {
+                    proxy.scrollTo(file)
+                }
+            }
         }
     }
     

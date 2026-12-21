@@ -39,6 +39,13 @@ enum LocalizableCamera: String, LocalizableDelegate {
     case moreActionAspect = "Camera_MoreAction_Aspect"
     case aspectFull = "Camera_Aspect_Full"
     
+    case resolutionExpl = "Camera_Resolution_Expl"
+    case resolutionHighest = "Camera_Resolution_Highest"
+    case resolutionHigh = "Camera_Resolution_High"
+    case resolutionMedium = "Camera_Resolution_Medium"
+    case resolutionLow = "Camera_Resolution_Low"
+    case resolutionStatus = "Camera_Resolution_Status"
+    
     case flashOff = "Camera_Flash_Off"
     case flashOn = "Camera_Flash_On"
     case flashAuto = "Camera_Flash_Auto"

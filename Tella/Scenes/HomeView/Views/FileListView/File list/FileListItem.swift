@@ -44,6 +44,7 @@ struct FileListItem: View {
                             file.listImage
                                 .frame(width: 35, height: 35)
                                 .cornerRadius(5)
+                                .mediaViewerThumbnail(for: file, cornerRadius: 5)
                         )
                     VStack(alignment: .leading, spacing: 0){
                         Spacer()

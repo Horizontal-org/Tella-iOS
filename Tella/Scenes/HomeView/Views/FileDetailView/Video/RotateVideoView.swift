@@ -44,8 +44,12 @@ struct RotateVideoView: View {
     // MARK: - Video Player View
     private var videoPlayerView: some View {
         let videoPlayerSize = viewModel.videoPlayerSize
-        return CustomVideoPlayer(player: viewModel.player,
-                                 rotationAngle: $viewModel.rotationAngle)
+        // On its side, the video's width becomes its height.
+        let isOnItsSide = viewModel.rotationAngle % 180 != 0
+        return CustomVideoPlayer(player: viewModel.player)
+        .frame(width: isOnItsSide ? videoPlayerSize.height : videoPlayerSize.width,
+               height: isOnItsSide ? videoPlayerSize.width : videoPlayerSize.height)
+        .rotationEffect(.degrees(Double(viewModel.rotationAngle)))
         .frame(width: videoPlayerSize.width, height: videoPlayerSize.height)
         .clipped()
         .border(Color.white, width: 2)

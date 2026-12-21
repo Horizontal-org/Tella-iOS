@@ -73,29 +73,6 @@ class AudioPlayer: NSObject, AVAudioPlayerDelegate, ObservableObject {
         return playStatus
     }
     
-    func fastForwardRecord() {
-        
-        guard var timeForward = audioPlayer?.currentTime, let duration = audioPlayer?.duration else { return }
-        
-        timeForward += 15.0
-        if (timeForward > duration) {
-            audioPlayer?.currentTime = duration
-        } else {
-            audioPlayer?.currentTime = timeForward
-        }
-    }
-    
-    func rewindBackRecord() {
-        guard var timeBack = audioPlayer?.currentTime else { return }
-        
-        timeBack -= 15.0
-        if (timeBack > 0) {
-            audioPlayer?.currentTime = timeBack
-        } else {
-            audioPlayer?.currentTime = 0
-        }
-    }
-    
     func initialiseTimerRunning()  {
         self.timer = Timer.scheduledTimer(timeInterval: 0.1, target: self, selector: #selector(self.timerRunning), userInfo: nil, repeats: true)
     }

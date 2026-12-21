@@ -18,7 +18,6 @@ class CameraViewModel: ObservableObject {
     // MARK: - Context and bindings
     
     var mainAppModel: MainAppModel
-    var rootFile: VaultFileDB?
     var sourceView: SourceView
     var resultFile: Binding<[VaultFileDB]?>?
     var showingCameraView: Binding<Bool>
@@ -38,6 +37,8 @@ class CameraViewModel: ObservableObject {
     
     @Published var gridIsOn: Bool = false
     @Published var photoAspectRatio: CameraAspectRatio = .threeByFour
+    @Published var videoResolution: CameraVideoResolution = .high
+    @Published var supportedVideoResolutions: [CameraVideoResolution] = []
     @Published var flashMode: CameraFlashMode = .off
     @Published var isFlashAvailable = false
     @Published var currentZoomFactor: CGFloat = 1.0
@@ -50,6 +51,7 @@ class CameraViewModel: ObservableObject {
     @Published var showingMoreActions: Bool = false
     @Published var showingFlashOptions: Bool = false
     @Published var showingAspectOptions: Bool = false
+    @Published var showingResolutionOptions: Bool = false
     
     // MARK: - Presentation state
     
@@ -74,8 +76,17 @@ class CameraViewModel: ObservableObject {
         photoAspectRatio.title
     }
     
+    /// Shows the selected resolution, or the next smaller supported one if needed and available.
+    var recordedVideoResolution: CameraVideoResolution {
+        videoResolution.recorded(supported: supportedVideoResolutions) ?? videoResolution
+    }
+    
     var videoResolutionTitle: String {
-        "HD"
+        recordedVideoResolution.title
+    }
+    
+    var canShowResolutionOptions: Bool {
+        cameraState == .readyRecordingVideo && !supportedVideoResolutions.isEmpty
     }
     
     // MARK: - Dependencies
@@ -99,7 +110,6 @@ class CameraViewModel: ObservableObject {
          showingCameraView: Binding<Bool> = .constant(false)) {
         
         self.mainAppModel = mainAppModel
-        self.rootFile = rootFile
         self.resultFile = resultFile
         self.sourceView = sourceView
         self.showingCameraView = showingCameraView
@@ -135,6 +145,12 @@ class CameraViewModel: ObservableObject {
         } else {
             showingCameraView.wrappedValue = false
         }
+    }
+    
+    /// Without the camera there is nothing to show, but photos still work without the microphone.
+    func cancelPermissionRequest() {
+        guard service.shouldShowPermission else { return }
+        dismissCamera()
     }
     
     private func handleForcedClose() {
@@ -195,6 +211,24 @@ class CameraViewModel: ObservableObject {
               cameraState.cameraType != cameraType else { return }
         
         hideMenu()
+        guard cameraType == .video else {
+            switchCameraType(to: cameraType)
+            return
+        }
+        // Video also needs the microphone; stay in photo mode until it is allowed.
+        CameraPermissionHandler.check(for: .video) { [weak self] outcome in
+            switch outcome {
+            case .authorized:
+                self?.switchCameraType(to: .video)
+            case .showSettings:
+                self?.shouldShowPermission = true
+            case .close:
+                break
+            }
+        }
+    }
+    
+    private func switchCameraType(to cameraType: CameraType) {
         cameraState = CameraState(cameraType: cameraType)
         service.cameraType = cameraType
     }
@@ -210,6 +244,10 @@ class CameraViewModel: ObservableObject {
         }
     }
     
+    func focus(at point: CGPoint) {
+        service.focus(at: point)
+    }
+
     // MARK: - Zoom controls
     
     func startZoom() {
@@ -236,6 +274,7 @@ class CameraViewModel: ObservableObject {
         withAnimation(.easeInOut(duration: CameraStyle.Animations.moreActions)) {
             showingFlashOptions = false
             showingAspectOptions = false
+            showingResolutionOptions = false
             showingMoreActions.toggle()
         }
     }
@@ -251,6 +290,7 @@ class CameraViewModel: ObservableObject {
         hideMoreActions()
         hideFlashOptions()
         hideAspectOptions()
+        hideResolutionOptions()
     }
     
     func moreActionsAspectTapped() {
@@ -258,7 +298,7 @@ class CameraViewModel: ObservableObject {
     }
     
     func moreActionsResolutionTapped() {
-        // TODO: video resolution
+        showResolutionOptions()
     }
     
     func moreActionsSettingsTapped() {
@@ -276,6 +316,7 @@ class CameraViewModel: ObservableObject {
         withAnimation(.easeInOut(duration: CameraStyle.Animations.moreActions)) {
             showingMoreActions = false
             showingAspectOptions = false
+            showingResolutionOptions = false
             showingFlashOptions = true
         }
     }
@@ -330,21 +371,56 @@ class CameraViewModel: ObservableObject {
         }
     }
     
+    // MARK: - Video resolution options
+    
+    func selectVideoResolution(_ resolution: CameraVideoResolution) {
+        guard recordedVideoResolution != resolution else { return }
+        videoResolution = resolution
+        service.videoResolution = resolution
+        presentStatusChip(title: String(format: LocalizableCamera.resolutionStatus.localized,
+                                        resolution.title).uppercased(),
+                          isOn: true)
+    }
+    
+    func showResolutionOptions() {
+        guard canShowResolutionOptions else { return }
+        withAnimation(.easeInOut(duration: CameraStyle.Animations.moreActions)) {
+            showingMoreActions = false
+            showingFlashOptions = false
+            showingResolutionOptions = true
+        }
+    }
+    
+    func hideResolutionOptions() {
+        guard showingResolutionOptions else { return }
+        withAnimation(.easeInOut(duration: CameraStyle.Animations.moreActions)) {
+            showingResolutionOptions = false
+        }
+    }
+    
+    func goBackFromResolutionOptions() {
+        guard showingResolutionOptions else { return }
+        withAnimation(.easeInOut(duration: CameraStyle.Animations.moreActions)) {
+            showingResolutionOptions = false
+            showingMoreActions = true
+        }
+    }
+    
     // MARK: - Grid and status feedback
     
     func toggleGrid() {
         hideMenu()
         gridIsOn.toggle()
-        presentStatusChip(isOn: gridIsOn)
+        presentStatusChip(title: gridIsOn
+                          ? LocalizableCamera.gridOn.localized
+                          : LocalizableCamera.gridOff.localized,
+                          isOn: gridIsOn)
     }
     
-    private func presentStatusChip(isOn: Bool) {
+    private func presentStatusChip(title: String, isOn: Bool) {
         statusChipHideWorkItem?.cancel()
         
-        let chip = CameraStatusChipState(title: isOn
-                                         ? LocalizableCamera.gridOn.localized
-                                         : LocalizableCamera.gridOff.localized,
-                                         isOn: isOn)
+        let chip = CameraStatusChipState(title: title, isOn: isOn)
         
         withAnimation(.easeInOut(duration: CameraStyle.Animations.moreActions)) {
             statusChip = chip
@@ -457,6 +533,10 @@ class CameraViewModel: ObservableObject {
             }
             .store(in: &cancellable)
         
+        service.$supportedVideoResolutions
+            .sink { [weak self] in self?.supportedVideoResolutions = $0 }
+            .store(in: &cancellable)
+        
         service.$usesVideoPreset
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.usesVideoPreset = $0 }
@@ -534,6 +614,7 @@ extension CameraViewModel {
         viewModel.availableZoomLenses = [CameraZoomLens(factor: 0.5, focalLength: 13),
                                          CameraZoomLens(factor: 1, focalLength: 26)]
         viewModel.isFlashAvailable = true
+        viewModel.supportedVideoResolutions = CameraVideoResolution.allCases
         viewModel.photoAspectRatio = .threeByFour
         return viewModel
     }

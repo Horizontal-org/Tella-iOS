@@ -28,6 +28,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     func applicationWillTerminate(_ application: UIApplication) {
         appWillTerminate = true
     }
+
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        InterfaceOrientationManager.shared.supportedOrientations
+    }
     
     func application(
         _ application: UIApplication,

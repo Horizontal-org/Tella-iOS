@@ -37,6 +37,15 @@ struct CameraStyle {
         
         static let moreActions: TimeInterval = 0.2
         
+        /// Focus square: shrink into place on tap, and fade away.
+        static let focus: TimeInterval = 0.2
+        
+        /// How large the focus square starts before shrinking into place.
+        static let focusStartScale: CGFloat = 1.2
+        
+        /// The focus square stays on screen, then fades.
+        static let focusIndicator: TimeInterval = 1
+        
         /// GRID ON / GRID OFF chips stay on screen, then fade.
         static let statusChip: TimeInterval = 2
     }

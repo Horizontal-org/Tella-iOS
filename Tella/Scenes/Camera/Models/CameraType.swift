@@ -52,17 +52,6 @@ public enum CameraFlashMode: Hashable, Sendable {
     case on
     case off
     
-    var next: CameraFlashMode {
-        switch self {
-        case .off:
-            return .on
-        case .on:
-            return .auto
-        case .auto:
-            return .off
-        }
-    }
-    
     var imageName: ImageResource {
         switch self {
         case .off:
